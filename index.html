@@ -64,7 +64,7 @@
         }
     </script>
 
-    <link rel="stylesheet" href="style.css?v=2.9.7">
+    <link rel="stylesheet" href="style.css?v=2.9.8">
 </head>
 
 <body
@@ -116,7 +116,7 @@
     </div>
 
     <!-- MAIN APP CONTAINER -->
-    <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 overflow-x-clip pb-44 sm:pb-48">
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 pb-44 sm:pb-48">
 
         <!-- =============================================================== -->
         <!-- VIEW 1: PUBLIC FINDER VIEW (Shown when a dog's tag is scanned) -->
@@ -436,63 +436,45 @@
         <div id="view-portal" class="relative max-w-2xl mx-auto space-y-6 py-2 sm:py-4 animate-in fade-in duration-200">
             <!-- Side-Poking Mascots for Wide Screens (Cat on Left, Dog on Right in whitespace) -->
             <!-- Poking Cat (Left side of main content) -->
-            <div class="mascot-poke mascot-poke-left hidden lg:block" aria-hidden="true">
+            <div class="mascot-poke mascot-poke-left" aria-hidden="true">
                 <img src="images/lazo-cat.png" alt="Gato LAZO" class="mascot-poke-img mascot-poke-cat">
             </div>
 
             <!-- Poking Dog (Right side of main content) -->
-            <div class="mascot-poke mascot-poke-right hidden lg:block" aria-hidden="true">
+            <div class="mascot-poke mascot-poke-right" aria-hidden="true">
                 <img src="images/lazo-dog.png" alt="Perro LAZO" class="mascot-poke-img mascot-poke-dog">
             </div>
 
             <!-- Hero Brand Card -->
-            <div class="relative z-10 overflow-hidden rounded-3xl bg-white shadow-2xl border border-rose-100">
-                <!-- Small screens (< lg): Hero Photo Background Banner -->
-                <div class="block lg:hidden relative w-full h-64 sm:h-80 overflow-hidden bg-sky-400">
+            <div class="hero-brand-card relative z-10 rounded-3xl shadow-2xl border border-rose-100/30">
+                <!-- Mobile Photo Background (< 1024px only) -->
+                <div class="hero-photo-banner">
                     <img src="images/lazo-pets-hero.jpg" alt="Mascotas Protegidas LAZO"
                          class="w-full h-full object-cover object-[center_35%] transform hover:scale-105 transition duration-700">
-                    <div
-                         class="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/50 to-transparent flex flex-col justify-end p-5 sm:p-7 text-white">
-                        <div class="inline-flex items-center gap-2 flex-wrap mb-2">
-                            <span class="lazo-pill-badge text-[11px] py-1 px-3">
-                                <i class="fa-solid fa-paw text-xs"></i> A un paso más cerca de casa
-                            </span>
-                            <span class="lazo-pill-badge-outline text-[11px] py-1 px-3">
-                                Tecnología NFC y QR
-                            </span>
-                        </div>
-                        <h2 class="text-2xl sm:text-3xl font-black tracking-tight leading-tight drop-shadow-md">
-                            La forma más inteligente de proteger a tu mascota
-                        </h2>
-                        <p class="text-xs sm:text-sm text-white/90 mt-1 max-w-lg font-medium drop-shadow-sm">
-                            Medalla inteligente sin aplicaciones obligatorias. Acercá cualquier teléfono o escaneá el QR
-                            para contactar a la familia con ubicación GPS.
-                        </p>
-                    </div>
+                    <div class="hero-photo-overlay"></div>
                 </div>
 
-                <!-- Wide screens (>= lg): Sleek Branded Header without Photo (Pets Poke from the Sides) -->
-                <div class="hidden lg:block relative p-8 xl:p-9 bg-gradient-to-br from-slate-950 via-slate-900 to-rose-950 text-white overflow-hidden">
-                    <div class="absolute -top-20 -right-20 w-64 h-64 bg-rose-500/15 rounded-full blur-3xl pointer-events-none"></div>
-                    <div class="absolute -bottom-20 -left-20 w-64 h-64 bg-lazo-coral/15 rounded-full blur-3xl pointer-events-none"></div>
-                    
-                    <div class="relative z-10 max-w-lg">
-                        <div class="inline-flex items-center gap-2 flex-wrap mb-3">
-                            <span class="lazo-pill-badge text-xs py-1 px-3.5 shadow-sm">
-                                <i class="fa-solid fa-paw text-xs"></i> A un paso más cerca de casa
-                            </span>
-                            <span class="lazo-pill-badge-outline text-xs py-1 px-3.5 border-rose-200/40 text-white">
-                                Tecnología NFC y QR
-                            </span>
-                        </div>
-                        <h2 class="text-3xl font-black tracking-tight leading-tight drop-shadow-md text-white">
-                            La forma más inteligente de proteger a tu mascota
-                        </h2>
-                        <p class="text-sm text-rose-100/90 mt-2 max-w-md font-medium leading-relaxed drop-shadow-sm">
-                            Medalla inteligente sin aplicaciones obligatorias. Acercá cualquier teléfono o escaneá el QR
-                            para contactar a la familia con ubicación GPS.
-                        </p>
+                <!-- Desktop Ambient Glow (>= 1024px) -->
+                <div class="hero-desktop-glow-1"></div>
+                <div class="hero-desktop-glow-2"></div>
+
+                <!-- Shared Hero Content -->
+                <div class="hero-content-wrapper relative z-10">
+                    <div class="inline-flex items-center gap-2 flex-wrap mb-2.5">
+                        <span class="lazo-pill-badge text-[11px] sm:text-xs py-1 px-3 sm:py-1.5 sm:px-3.5 shadow-sm">
+                            <i class="fa-solid fa-paw text-xs"></i> A un paso más cerca de casa
+                        </span>
+                        <span class="lazo-pill-badge-outline text-[11px] sm:text-xs py-1 px-3 sm:py-1.5 sm:px-3.5 border-rose-200/40 text-white">
+                            Tecnología NFC y QR
+                        </span>
                     </div>
+                    <h2 class="text-2xl sm:text-3xl lg:text-3xl xl:text-4xl font-black tracking-tight leading-tight drop-shadow-md text-white max-w-xl">
+                        La forma más inteligente de proteger a tu mascota
+                    </h2>
+                    <p class="text-xs sm:text-sm lg:text-sm xl:text-base text-rose-100/90 mt-2 max-w-lg font-medium leading-relaxed drop-shadow-sm">
+                        Medalla inteligente sin aplicaciones obligatorias. Acercá cualquier teléfono o escaneá el QR
+                        para contactar a la familia con ubicación GPS.
+                    </p>
                 </div>
             </div>
 
