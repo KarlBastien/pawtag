@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>LAZO — Panel de Administración y Control de Lotes</title>
+
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" type="image/png" href="icons/lazo-logo.png">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+          rel="stylesheet">
+
+    <!-- Firebase SDK (Compat CDN) -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        lazo: {
+                            orange: '#F4913F',
+                            coral: '#EE673C',
+                            rose: '#EB5D85',
+                            magenta: '#E73E96',
+                            dark: '#0F172A',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        .bg-lazo-gradient {
+            background: linear-gradient(135deg, #F4913F 0%, #EE673C 35%, #EB5D85 70%, #E73E96 100%);
+        }
+        .btn-lazo-primary {
+            background: linear-gradient(135deg, #F4913F 0%, #EE673C 40%, #E73E96 100%);
+        }
+        .btn-lazo-primary:hover {
+            opacity: 0.95;
+            transform: translateY(-1px);
+        }
+    </style>
+</head>
+
+<body class="bg-slate-100 text-slate-800 min-h-full flex flex-col font-sans antialiased">
+
+    <!-- TOP ADMIN HEADER -->
+    <header class="bg-lazo-gradient text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <a href="./" class="flex items-center space-x-2 text-white hover:opacity-90 transition">
+                    <img src="icons/lazo-logo.png" alt="LAZO" class="h-8 w-auto filter brightness-0 invert">
+                    <span class="text-xl font-black tracking-tight text-white">LAZO</span>
+                </a>
+                <span class="text-white/40">|</span>
+                <span class="inline-flex items-center space-x-1.5 px-2.5 py-1 bg-white/20 backdrop-blur-md rounded-lg text-xs font-bold text-white border border-white/25">
+                    <i class="fa-solid fa-shield-halved text-amber-300"></i>
+                    <span>Superadmin</span>
+                </span>
+            </div>
+
+            <div class="flex items-center space-x-2">
+                <a href="./" class="px-3 py-1.5 bg-white/15 hover:bg-white/25 rounded-xl text-xs font-semibold text-white transition flex items-center space-x-1.5 border border-white/20">
+                    <i class="fa-solid fa-arrow-left"></i>
+                    <span class="hidden sm:inline">Volver a la App</span>
+                </a>
+                <button id="header-admin-logout-btn" onclick="handleAdminSignOut()" class="hidden px-3 py-1.5 bg-slate-900/60 hover:bg-slate-900/80 rounded-xl text-xs font-semibold text-white transition items-center space-x-1">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span>Salir</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN APP WRAPPER -->
+    <main class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6">
+
+        <!-- ========================================== -->
+        <!-- VIEW 1: ADMIN LOGIN GATE -->
+        <!-- ========================================== -->
+        <div id="admin-auth-view" class="max-w-md mx-auto my-12 bg-white rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-200 text-center space-y-5 animate-in fade-in duration-200">
+            <div class="w-16 h-16 rounded-3xl bg-orange-50 text-lazo-coral flex items-center justify-center text-3xl mx-auto shadow-inner">
+                <i class="fa-solid fa-shield-cat"></i>
+            </div>
+
+            <div>
+                <h1 class="text-2xl font-black text-slate-800 tracking-tight">Acceso Exclusivo de Administración</h1>
+                <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                    Esta sección es estrictamente confidencial para la gestión de lotes y códigos PIN de producción de LAZO.
+                </p>
+            </div>
+
+            <!-- Notice when another user is logged in -->
+            <div id="admin-auth-wrong-user" class="hidden bg-rose-50 border border-rose-200 text-rose-800 text-xs p-3.5 rounded-2xl text-left space-y-2">
+                <div class="flex items-start space-x-2">
+                    <i class="fa-solid fa-triangle-exclamation text-rose-600 mt-0.5"></i>
+                    <div>
+                        <p class="font-bold">Permiso Denegado</p>
+                        <p class="mt-0.5 text-[11px] leading-relaxed">
+                            Estás conectado con la cuenta <strong id="wrong-user-email" class="font-mono"></strong>, la cual no tiene permisos de administrador.
+                        </p>
+                    </div>
+                </div>
+                <button onclick="handleAdminSignOut()" class="w-full py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-bold text-xs transition">
+                    Cerrar sesión e ingresar como wesbk04@gmail.com
+                </button>
+            </div>
+
+            <!-- Login Form -->
+            <form id="admin-login-form" onsubmit="handleAdminLogin(event)" class="space-y-3.5 text-left">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Email de Administrador</label>
+                    <input type="email" id="admin-input-email" required value="wesbk04@gmail.com"
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-lazo-coral">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Contraseña</label>
+                    <input type="password" id="admin-input-password" required placeholder="Tu contraseña"
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-lazo-coral">
+                </div>
+
+                <div id="admin-login-error" class="hidden text-xs text-rose-600 font-semibold text-center bg-rose-50 p-2.5 rounded-xl border border-rose-100"></div>
+
+                <button type="submit" id="admin-login-btn"
+                        class="w-full py-3 btn-lazo-primary text-white font-bold text-xs rounded-xl shadow-md transition flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-lock"></i>
+                    <span>Ingresar al Panel de Lotes</span>
+                </button>
+            </form>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- VIEW 2: AUTHENTICATED SUPERADMIN DASHBOARD -->
+        <!-- ========================================== -->
+        <div id="admin-dashboard-view" class="hidden space-y-6 animate-in fade-in duration-200">
+
+            <!-- Welcome / Metric Card -->
+            <div class="bg-white p-5 sm:p-6 rounded-3xl shadow-sm border border-slate-200 space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <div class="inline-flex items-center space-x-2 px-3 py-1 bg-amber-50 text-amber-700 rounded-full text-xs font-bold mb-2">
+                            <i class="fa-solid fa-boxes-stacked"></i>
+                            <span>Control de Producción &amp; Lotes</span>
+                        </div>
+                        <h2 class="text-xl sm:text-2xl font-black text-slate-800 tracking-tight">
+                            Lote de 50 Medallas &amp; Códigos PIN
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-1 max-w-xl leading-relaxed">
+                            Verifica qué cliente y mascota tiene asignada cada medalla, o copia los códigos PIN para estampar manualmente en las cajas físicas con tu fechador.
+                        </p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="loadAdminTags(true)"
+                                class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition flex items-center space-x-1.5"
+                                title="Recargar datos desde el servidor">
+                            <i class="fa-solid fa-arrows-rotate"></i>
+                            <span>Actualizar</span>
+                        </button>
+                        <button onclick="copyTagsPinsList()"
+                                class="px-3.5 py-2 bg-slate-900 hover:bg-black text-white text-xs font-bold rounded-xl transition flex items-center space-x-1.5 shadow-sm"
+                                title="Copiar lista de 50 códigos">
+                            <i class="fa-regular fa-copy"></i>
+                            <span>Copiar Lista (50)</span>
+                        </button>
+                        <button onclick="exportTagsCsv()"
+                                class="px-3.5 py-2 btn-lazo-primary text-white text-xs font-bold rounded-xl transition flex items-center space-x-1.5 shadow-sm"
+                                title="Descargar archivo CSV completo">
+                            <i class="fa-solid fa-file-csv"></i>
+                            <span>Descargar CSV</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 3 Stat KPI Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+                    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 flex items-center space-x-3.5">
+                        <div class="w-12 h-12 rounded-2xl bg-slate-200 text-slate-700 flex items-center justify-center text-xl font-black shrink-0">
+                            <i class="fa-solid fa-qrcode"></i>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Medallas</p>
+                            <p id="stat-total-tags" class="text-2xl font-black text-slate-800">--</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-emerald-50/70 p-4 rounded-2xl border border-emerald-200/80 flex items-center space-x-3.5">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-500 text-white flex items-center justify-center text-xl font-black shrink-0 shadow-sm">
+                            <i class="fa-solid fa-box-open"></i>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-bold text-emerald-700 uppercase tracking-wider">Disponibles en Caja</p>
+                            <p id="stat-unclaimed-tags" class="text-2xl font-black text-emerald-800">--</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-rose-50/70 p-4 rounded-2xl border border-rose-200/80 flex items-center space-x-3.5">
+                        <div class="w-12 h-12 rounded-2xl bg-lazo-coral text-white flex items-center justify-center text-xl font-black shrink-0 shadow-sm">
+                            <i class="fa-solid fa-circle-check"></i>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-bold text-rose-700 uppercase tracking-wider">Activadas por Clientes</p>
+                            <p id="stat-claimed-tags" class="text-2xl font-black text-slate-800">--</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filter & Search Toolbar -->
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-2 border-t border-slate-100">
+                    <div class="relative flex-1">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-xs"></i>
+                        <input type="text" id="tags-search-input" oninput="filterAdminTags()"
+                               placeholder="Buscar por código (LAZO-...), PIN, email o mascota..."
+                               class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-lazo-coral">
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <select id="tags-filter-status" onchange="filterAdminTags()"
+                                class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-lazo-coral">
+                            <option value="all">Todos los Estados</option>
+                            <option value="unclaimed">Solo Disponibles (En Caja)</option>
+                            <option value="claimed">Solo Activados (Clientes)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tags List Container -->
+            <div class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+                <!-- Desktop Table -->
+                <div class="hidden md:block overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-slate-400 uppercase text-[10px] font-bold tracking-wider">
+                            <tr>
+                                <th class="px-5 py-3.5">Código (Tag ID)</th>
+                                <th class="px-5 py-3.5">PIN Secreto</th>
+                                <th class="px-5 py-3.5">Estado</th>
+                                <th class="px-5 py-3.5">Cliente / Dueño</th>
+                                <th class="px-5 py-3.5">Mascota</th>
+                                <th class="px-5 py-3.5 text-right">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tags-table-body" class="divide-y divide-slate-100 text-slate-600 font-medium">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Mobile Cards List -->
+                <div id="tags-cards-container" class="md:hidden divide-y divide-slate-100 p-2">
+                    <!-- Populated dynamically -->
+                </div>
+
+                <!-- Empty State if search finds 0 -->
+                <div id="tags-empty-state" class="hidden p-10 text-center space-y-2">
+                    <i class="fa-solid fa-filter-circle-xmark text-3xl text-slate-300"></i>
+                    <p class="text-xs font-bold text-slate-600">No se encontraron medallas con ese filtro</p>
+                </div>
+            </div>
+
+            <!-- Production Printing Guide Box -->
+            <div class="bg-gradient-to-r from-orange-50 to-amber-50 p-5 rounded-2xl border border-orange-200 text-xs space-y-3">
+                <div class="flex items-center space-x-2 text-lazo-coral font-bold">
+                    <i class="fa-solid fa-stamp text-sm"></i>
+                    <span class="text-sm">Guía para el Estampado Manual en el Packaging</span>
+                </div>
+                <ol class="list-decimal list-inside space-y-1.5 text-slate-600 leading-relaxed font-medium">
+                    <li><strong class="text-slate-800">Recibe las cajas:</strong> Cuando la imprenta entregue el packaging con el diseño definitivo, verás el recuadro blanco para el PIN.</li>
+                    <li><strong class="text-slate-800">Estampa el PIN:</strong> Usa tu fechador o sello manual para imprimir en cada caja el <strong class="text-slate-800">PIN Secreto de 6 caracteres</strong> correspondiente a cada número correlativo (ej: Caja #1 = LAZO-0001 = PIN <code class="bg-white px-1.5 py-0.5 rounded border border-orange-200 text-lazo-coral font-bold">11E2A7</code>).</li>
+                    <li><strong class="text-slate-800">Activación del cliente:</strong> Al comprar y escanear el collar por primera vez, el portal le pedirá este PIN para vincular su mascota a su cuenta. En cuanto lo haga, verás reflejado su email y los datos del perro en este panel automáticamente.</li>
+                </ol>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-4 right-4 z-50 max-w-sm w-full p-4 rounded-2xl shadow-2xl border flex items-start space-x-3 transition-all duration-300 transform translate-y-0 hidden">
+        <div id="toast-icon"></div>
+        <p id="toast-message" class="text-xs font-bold leading-snug flex-1"></p>
+    </div>
+
+    <!-- Scripts -->
+    <script src="db.js?v=2.9.7"></script>
+    <script>
+        const SUPERADMIN_EMAIL = 'wesbk04@gmail.com';
+        let adminTagsData = [];
+
+        // Initialize Authentication Check
+        window.addEventListener('DOMContentLoaded', async () => {
+            if (window.pawDB && window.pawDB.verifyServerSession) {
+                await window.pawDB.verifyServerSession();
+            }
+            await checkAdminAuth();
+            if (window.onAuthChanged) {
+                const prev = window.onAuthChanged;
+                window.onAuthChanged = async () => {
+                    if (prev) prev();
+                    await checkAdminAuth();
+                };
+            }
+        });
+
+        async function checkAdminAuth() {
+            const user = window.pawDB.currentUser;
+            const authView = document.getElementById('admin-auth-view');
+            const dashView = document.getElementById('admin-dashboard-view');
+            const logoutBtn = document.getElementById('header-admin-logout-btn');
+            const wrongUserBox = document.getElementById('admin-auth-wrong-user');
+
+            if (!user) {
+                authView.classList.remove('hidden');
+                dashView.classList.add('hidden');
+                logoutBtn.classList.add('hidden');
+                wrongUserBox.classList.add('hidden');
+                return;
+            }
+
+            const email = (user.email || '').toLowerCase().trim();
+            if (email !== SUPERADMIN_EMAIL) {
+                authView.classList.remove('hidden');
+                dashView.classList.add('hidden');
+                logoutBtn.classList.remove('hidden');
+                wrongUserBox.classList.remove('hidden');
+                document.getElementById('wrong-user-email').textContent = user.email;
+                return;
+            }
+
+            // Successfully authenticated as superadmin!
+            authView.classList.add('hidden');
+            dashView.classList.remove('hidden');
+            logoutBtn.classList.remove('hidden');
+            wrongUserBox.classList.add('hidden');
+
+            await loadAdminTags();
+        }
+
+        async function handleAdminLogin(e) {
+            e.preventDefault();
+            const emailInput = document.getElementById('admin-input-email');
+            const passInput = document.getElementById('admin-input-password');
+            const errorBox = document.getElementById('admin-login-error');
+            const submitBtn = document.getElementById('admin-login-btn');
+
+            errorBox.classList.add('hidden');
+            const email = emailInput.value.trim().toLowerCase();
+            const password = passInput.value;
+
+            if (email !== SUPERADMIN_EMAIL) {
+                errorBox.textContent = `Acceso denegado: Solo el administrador (${SUPERADMIN_EMAIL}) puede ingresar a este panel.`;
+                errorBox.classList.remove('hidden');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = `<i class="fa-solid fa-circle-notch animate-spin"></i><span>Verificando...</span>`;
+
+            try {
+                const user = await window.pawDB.signIn(email, password);
+                if (user && user.email) {
+                    passInput.value = '';
+                    await checkAdminAuth();
+                    triggerToast("¡Bienvenido al Panel de Administración!", "success");
+                } else {
+                    errorBox.textContent = "No se pudo iniciar sesión. Verifique sus credenciales.";
+                    errorBox.classList.remove('hidden');
+                }
+            } catch (err) {
+                errorBox.textContent = err.message || "Email o contraseña incorrecta.";
+                errorBox.classList.remove('hidden');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = `<i class="fa-solid fa-lock"></i><span>Ingresar al Panel de Lotes</span>`;
+            }
+        }
+
+        function handleAdminSignOut() {
+            window.pawDB.signOut();
+            triggerToast("Sesión cerrada", "success");
+            checkAdminAuth();
+        }
+
+        async function loadAdminTags(forceRefresh = false) {
+            if (!adminTagsData.length || forceRefresh) {
+                try {
+                    const res = await window.pawDB.adminGetAllTags();
+                    if (res && res.success && res.data) {
+                        adminTagsData = res.data.tags || [];
+
+                        const totalEl = document.getElementById('stat-total-tags');
+                        const unclaimedEl = document.getElementById('stat-unclaimed-tags');
+                        const claimedEl = document.getElementById('stat-claimed-tags');
+
+                        if (totalEl) totalEl.textContent = res.data.total ?? adminTagsData.length;
+                        if (unclaimedEl) unclaimedEl.textContent = res.data.unclaimedCount ?? 0;
+                        if (claimedEl) claimedEl.textContent = res.data.claimedCount ?? 0;
+                    } else if (res && res.error) {
+                        triggerToast(res.error, "error");
+                    }
+                } catch (err) {
+                    console.error("Error loading admin tags:", err);
+                    triggerToast("Error al cargar lista de medallas", "error");
+                }
+            }
+            filterAdminTags();
+        }
+
+        function filterAdminTags() {
+            const searchInput = document.getElementById('tags-search-input');
+            const filterSelect = document.getElementById('tags-filter-status');
+
+            const q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+            const statusFilter = filterSelect ? filterSelect.value : 'all';
+
+            const filtered = adminTagsData.filter(item => {
+                if (statusFilter !== 'all' && item.status !== statusFilter) return false;
+                if (!q) return true;
+                const tagId = (item.tagId || '').toLowerCase();
+                const pin = (item.activationCode || '').toLowerCase();
+                const ownerEmail = (item.owner && item.owner.email ? item.owner.email : '').toLowerCase();
+                const ownerName = (item.owner && item.owner.name ? item.owner.name : '').toLowerCase();
+                const petName = (item.pet && item.pet.name ? item.pet.name : '').toLowerCase();
+                const petBreed = (item.pet && item.pet.breed ? item.pet.breed : '').toLowerCase();
+
+                return tagId.includes(q) || pin.includes(q) || ownerEmail.includes(q) || ownerName.includes(q) || petName.includes(q) || petBreed.includes(q);
+            });
+
+            renderAdminTags(filtered);
+        }
+
+        function renderAdminTags(list) {
+            const tbody = document.getElementById('tags-table-body');
+            const cards = document.getElementById('tags-cards-container');
+            const emptyState = document.getElementById('tags-empty-state');
+
+            if (!tbody || !cards) return;
+
+            if (!list || list.length === 0) {
+                tbody.innerHTML = '';
+                cards.innerHTML = '';
+                if (emptyState) emptyState.classList.remove('hidden');
+                return;
+            }
+
+            if (emptyState) emptyState.classList.add('hidden');
+
+            tbody.innerHTML = list.map(tag => {
+                const isClaimed = tag.status === 'claimed';
+                const statusBadge = isClaimed
+                    ? `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800"><i class="fa-solid fa-circle-check mr-1.5 text-[10px]"></i> Activado</span>`
+                    : `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800"><i class="fa-solid fa-box mr-1.5 text-[10px]"></i> En Caja</span>`;
+
+                const ownerInfo = isClaimed && tag.owner
+                    ? `<div class="truncate max-w-[200px]"><p class="font-bold text-slate-800 truncate">${escapeHtml(tag.owner.name || 'Cliente')}</p><p class="text-[11px] text-slate-500 font-mono truncate">${escapeHtml(tag.owner.email)}</p></div>`
+                    : `<span class="text-slate-400 italic">Sin activar</span>`;
+
+                const petInfo = isClaimed && tag.pet
+                    ? `<div class="flex items-center space-x-2"><div class="w-6 h-6 rounded-lg bg-orange-100 text-lazo-coral flex items-center justify-center text-xs font-bold shrink-0"><i class="fa-solid fa-paw text-[10px]"></i></div><div><span class="font-bold text-slate-800">${escapeHtml(tag.pet.name)}</span><span class="text-[10px] text-slate-400 block">${escapeHtml(tag.pet.breed || '')}</span></div></div>`
+                    : `<span class="text-slate-400 italic">—</span>`;
+
+                return `
+                    <tr class="hover:bg-slate-50/80 transition">
+                        <td class="px-5 py-3 whitespace-nowrap">
+                            <a href="./?tag=${encodeURIComponent(tag.tagId)}" target="_blank" class="font-mono font-bold text-lazo-coral hover:underline inline-flex items-center space-x-1">
+                                <span>${escapeHtml(tag.tagId)}</span>
+                                <i class="fa-solid fa-arrow-up-right-from-square text-[9px] opacity-70"></i>
+                            </a>
+                        </td>
+                        <td class="px-5 py-3 whitespace-nowrap">
+                            <button onclick="copyPinToClipboard('${tag.activationCode}')" title="Copiar PIN" class="group inline-flex items-center space-x-1.5 px-2.5 py-1 bg-slate-100 hover:bg-orange-100 rounded-lg text-slate-700 hover:text-lazo-coral font-mono font-bold transition">
+                                <span>${escapeHtml(tag.activationCode)}</span>
+                                <i class="fa-regular fa-copy text-[10px] text-slate-400 group-hover:text-lazo-coral"></i>
+                            </button>
+                        </td>
+                        <td class="px-5 py-3 whitespace-nowrap">
+                            ${statusBadge}
+                        </td>
+                        <td class="px-5 py-3">
+                            ${ownerInfo}
+                        </td>
+                        <td class="px-5 py-3">
+                            ${petInfo}
+                        </td>
+                        <td class="px-5 py-3 text-right whitespace-nowrap">
+                            ${isClaimed ? `
+                                <a href="./?tag=${encodeURIComponent(tag.tagId)}" target="_blank" class="px-2.5 py-1 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg text-slate-600 hover:text-lazo-coral text-[11px] font-bold transition inline-flex items-center space-x-1">
+                                    <i class="fa-solid fa-eye text-[10px]"></i>
+                                    <span>Ver Ficha</span>
+                                </a>
+                            ` : `
+                                <a href="./?tag=${encodeURIComponent(tag.tagId)}" target="_blank" title="Abrir pantalla de activación de collar nuevo" class="px-2.5 py-1 bg-amber-50 border border-amber-200 hover:bg-amber-100 rounded-lg text-amber-800 text-[11px] font-bold transition inline-flex items-center space-x-1">
+                                    <i class="fa-solid fa-wand-magic-sparkles text-[10px] text-amber-600"></i>
+                                    <span>Probar Activación</span>
+                                </a>
+                            `}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            cards.innerHTML = list.map(tag => {
+                const isClaimed = tag.status === 'claimed';
+                return `
+                    <div class="p-3.5 space-y-2 bg-white rounded-2xl border border-slate-100 mb-2 shadow-xs">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-2">
+                                <a href="./?tag=${encodeURIComponent(tag.tagId)}" target="_blank" class="font-mono font-black text-lazo-coral text-sm">
+                                    ${escapeHtml(tag.tagId)}
+                                </a>
+                                <button onclick="copyPinToClipboard('${tag.activationCode}')" class="px-2 py-0.5 bg-slate-100 hover:bg-orange-100 rounded-md font-mono text-xs font-bold text-slate-700 hover:text-lazo-coral flex items-center space-x-1">
+                                    <span>PIN: ${escapeHtml(tag.activationCode)}</span>
+                                    <i class="fa-regular fa-copy text-[9px] text-slate-400"></i>
+                                </button>
+                            </div>
+                            ${isClaimed
+                                ? `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Activado</span>`
+                                : `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">En Caja</span>`
+                            }
+                        </div>
+                        ${isClaimed ? `
+                            <div class="text-xs bg-slate-50 p-2.5 rounded-xl space-y-1">
+                                <p class="font-bold text-slate-800"><i class="fa-solid fa-paw text-lazo-coral mr-1 text-[11px]"></i> Mascota: ${escapeHtml(tag.pet?.name || '—')} <span class="text-slate-400 font-normal">(${escapeHtml(tag.pet?.breed || '')})</span></p>
+                                <p class="text-slate-600 truncate"><i class="fa-regular fa-envelope text-slate-400 mr-1 text-[11px]"></i> ${escapeHtml(tag.owner?.email || '—')}</p>
+                            </div>
+                        ` : `
+                            <p class="text-[11px] text-slate-400 italic">Medalla lista para empaque físico y venta.</p>
+                        `}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function copyPinToClipboard(pin) {
+            if (!pin) return;
+            navigator.clipboard.writeText(pin).then(() => {
+                triggerToast(`PIN copiado: ${pin}`, "success");
+            }).catch(() => {
+                triggerToast(`PIN: ${pin}`, "info");
+            });
+        }
+
+        function copyTagsPinsList() {
+            if (!adminTagsData.length) {
+                triggerToast("No hay medallas cargadas", "error");
+                return;
+            }
+            const lines = adminTagsData.map((t, idx) => `${idx + 1}. ${t.tagId} -> PIN: ${t.activationCode} (${t.status === 'claimed' ? 'Activado: ' + (t.owner?.email || '') : 'Disponible en caja'})`);
+            const text = "LISTADO DE MEDALLAS Y PINS LAZO\n" + lines.join("\n");
+            navigator.clipboard.writeText(text).then(() => {
+                triggerToast("¡Listado completo copiado al portapapeles!", "success");
+            }).catch(() => {
+                triggerToast("Error al copiar al portapapeles", "error");
+            });
+        }
+
+        function exportTagsCsv() {
+            if (!adminTagsData.length) {
+                triggerToast("No hay medallas para exportar", "error");
+                return;
+            }
+            const headers = ["Numero", "Tag_ID", "PIN_Activacion", "URL_NFC_QR", "Estado", "Cliente_Email", "Cliente_Nombre", "Mascota_Nombre", "Fecha_Activacion"];
+            const rows = adminTagsData.map((t, idx) => [
+                idx + 1,
+                `"${t.tagId}"`,
+                `"${t.activationCode}"`,
+                `"${t.url || ('https://lazo.krealo.online/?tag=' + t.tagId)}"`,
+                `"${t.status}"`,
+                `"${(t.owner && t.owner.email) || ''}"`,
+                `"${(t.owner && t.owner.name) || ''}"`,
+                `"${(t.pet && t.pet.name) || ''}"`,
+                `"${t.claimedAt || ''}"`
+            ]);
+
+            const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `lazo_medallas_lote_50_${new Date().toISOString().slice(0, 10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            triggerToast("Descargando archivo CSV...", "success");
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/[&<>"']/g, function (m) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
+            });
+        }
+
+        function triggerToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            if (!toast) return;
+
+            const icon = document.getElementById('toast-icon');
+            const msg = document.getElementById('toast-message');
+
+            toast.className = `fixed top-4 right-4 z-50 max-w-sm w-full p-4 rounded-2xl shadow-2xl border flex items-start space-x-3 transition-all duration-300 transform translate-y-0 ${
+                type === 'error' ? 'bg-rose-50 border-rose-200 text-rose-900' : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+            }`;
+
+            icon.innerHTML = type === 'error' ? '<i class="fa-solid fa-triangle-exclamation text-rose-600 text-xl"></i>' : '<i class="fa-solid fa-circle-check text-emerald-600 text-xl"></i>';
+            msg.textContent = message;
+
+            toast.classList.remove('hidden');
+            clearTimeout(window.toastTimer);
+            window.toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 4000);
+        }
+    </script>
+</body>
+
+</html>

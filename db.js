@@ -227,6 +227,28 @@ class LazoDB {
         }
     }
 
+    // PUBLIC / AUTH: Verify 6-character Activation Hexacode
+    async verifyActivationCode(code) {
+        if (!code) throw new Error("Ingresá el código de activación");
+        const normalized = code.trim().toUpperCase();
+
+        const res = await this.request('verify_code', 'POST', { code: normalized });
+        if (!res || !res.success) {
+            throw new Error((res && res.error) ? res.error : 'Código de activación incorrecto o no encontrado.');
+        }
+        return res.data;
+    }
+
+    // OWNER: Create / Provision New Virgin Tag
+    async createVirginTag(tagId = '') {
+        if (!this.currentUser) throw new Error("No autenticado");
+        const res = await this.request('create_tag', 'POST', { tagId: tagId ? tagId.trim().toUpperCase() : '' });
+        if (!res || !res.success) {
+            throw new Error((res && res.error) ? res.error : 'No se pudo crear la medalla');
+        }
+        return res.data;
+    }
+
     // PUBLIC: Log Scan or GPS Ping
     async logScanEvent(tagId, logData) {
         const payload = {
@@ -251,6 +273,11 @@ class LazoDB {
         } catch (e) {
             return [];
         }
+    }
+
+    // ADMIN: Get All Tags with Owner & Pet status
+    async adminGetAllTags() {
+        return this.request('admin_get_all_tags');
     }
 }
 

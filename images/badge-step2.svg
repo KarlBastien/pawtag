@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240" width="100%" height="100%" fill="none">
+    <defs>
+        <linearGradient id="lazoGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FF5E2B" />
+            <stop offset="50%" stop-color="#FA3E5C" />
+            <stop offset="100%" stop-color="#DE1B76" />
+        </linearGradient>
+    </defs>
+
+    <!-- Outer Teardrop Dashed Frame -->
+    <path d="M100 16 
+             C116 48, 180 115, 180 156 
+             A80 80 0 0 1 20 156 
+             C20 115, 84 48, 100 16 Z" 
+          stroke="url(#lazoGrad2)" stroke-width="4.5" stroke-dasharray="9 6" stroke-linecap="round" stroke-linejoin="round" fill="#ffffff" />
+
+    <!-- NFC Bold Header Text -->
+    <text x="100" y="68" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="20" font-weight="900" fill="url(#lazoGrad2)" letter-spacing="1">NFC</text>
+
+    <!-- Smartphone Body -->
+    <rect x="68" y="80" width="64" height="98" rx="10" stroke="url(#lazoGrad2)" stroke-width="3.5" fill="#ffffff" />
+    <!-- Speaker ear piece -->
+    <line x1="92" y1="89" x2="108" y2="89" stroke="url(#lazoGrad2)" stroke-width="2.5" stroke-linecap="round" />
+    <!-- Screen divider line -->
+    <line x1="68" y1="98" x2="132" y2="98" stroke="url(#lazoGrad2)" stroke-width="1.8" opacity="0.6" />
+    <!-- Home button / indicator -->
+    <circle cx="100" cy="165" r="4" stroke="url(#lazoGrad2)" stroke-width="2" />
+
+    <!-- NFC Radio Waves on the Right -->
+    <path d="M138 114 A18 18 0 0 1 138 134" stroke="url(#lazoGrad2)" stroke-width="3" stroke-linecap="round" />
+    <path d="M144 108 A26 26 0 0 1 144 140" stroke="url(#lazoGrad2)" stroke-width="3" stroke-linecap="round" />
+
+    <!-- Diagonal Ground Hatching Under Phone -->
+    <g stroke="url(#lazoGrad2)" stroke-width="2.5" stroke-linecap="round" opacity="0.65">
+        <line x1="56" y1="192" x2="68" y2="182" />
+        <line x1="66" y1="192" x2="78" y2="182" />
+        <line x1="76" y1="192" x2="88" y2="182" />
+        <line x1="86" y1="192" x2="98" y2="182" />
+        <line x1="96" y1="192" x2="108" y2="182" />
+        <line x1="106" y1="192" x2="118" y2="182" />
+        <line x1="116" y1="192" x2="128" y2="182" />
+        <line x1="126" y1="192" x2="138" y2="182" />
+        <line x1="136" y1="192" x2="148" y2="182" />
+    </g>
+</svg>

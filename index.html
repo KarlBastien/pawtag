@@ -8,10 +8,11 @@
 
     <!-- PWA & Mobile Meta Tags -->
     <meta name="application-name" content="LAZO">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="LAZO">
-    <meta name="theme-color" content="#EE673C">
+    <meta name="theme-color" content="#DE1B76">
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" href="icons/lazo-logo.png">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -28,7 +29,8 @@
     <!-- Google Fonts: Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+          rel="stylesheet">
 
     <!-- Firebase SDK (Compat CDN for zero-config client-side static hosting) -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
@@ -62,10 +64,11 @@
         }
     </script>
 
-    <link rel="stylesheet" href="style.css?v=2.5.0">
+    <link rel="stylesheet" href="style.css?v=2.9.7">
 </head>
 
-<body class="bg-slate-100 text-slate-800 h-full flex flex-col font-sans antialiased selection:bg-pink-500 selection:text-white">
+<body
+      class="bg-slate-100 text-slate-800 h-full flex flex-col font-sans antialiased selection:bg-pink-500 selection:text-white">
 
     <!-- Fullscreen Walking Dog & Cat Preloader -->
     <div id="app-preloader" aria-label="Cargando LAZO...">
@@ -79,22 +82,23 @@
             </div>
 
             <h1 class="preloader-brand-title">LAZO</h1>
-            <p class="preloader-tagline">Cargando...</p>
+            <p class="preloader-tagline" id="preloader-message">Cargando...</p>
         </div>
     </div>
 
     <!-- Top Navigation Header: Centered 5rem Logo Without Text (Glassmorphism) -->
     <header class="glassmorphic-top text-slate-900 sticky top-0 z-40 no-print">
         <div class="max-w-5xl mx-auto header-container">
-            <a href="./" class="header-logo-link" aria-label="LAZO Inicio">
+            <a href="./" onclick="handleLogoClick(event)" class="header-logo-link" aria-label="LAZO Inicio">
                 <img src="icons/lazo-logo.png" alt="LAZO" class="header-logo-img">
             </a>
 
             <!-- Quick Action: Auth Button (Only visible when logged out) -->
             <div id="header-auth-container" class="header-auth-wrapper">
-                <button onclick="openAuthModal()" id="header-auth-btn" class="px-3.5 py-1.5 text-xs font-bold rounded-xl btn-lazo-primary transition shadow-sm flex items-center space-x-1.5">
-                    <i class="fa-solid fa-arrow-right-to-bracket text-xs"></i>
-                    <span id="header-auth-btn-text">Ingresar</span>
+                <button onclick="openAuthModal()" id="header-auth-btn"
+                        class="px-3.5 py-1.5 text-xs font-bold rounded-xl bg-white/20 hover:bg-white/30 text-white border border-white/40 transition shadow-sm flex items-center space-x-1.5 backdrop-blur-md">
+                    <i class="fa-solid fa-arrow-right-to-bracket text-xs text-white"></i>
+                    <span id="header-auth-btn-text" class="text-white">Ingresar</span>
                 </button>
             </div>
         </div>
@@ -112,7 +116,7 @@
     </div>
 
     <!-- MAIN APP CONTAINER -->
-    <main class="flex-1 max-w-5xl w-full mx-auto p-4 md:p-6 overflow-y-auto pb-44 sm:pb-48">
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 overflow-x-clip pb-44 sm:pb-48">
 
         <!-- =============================================================== -->
         <!-- VIEW 1: PUBLIC FINDER VIEW (Shown when a dog's tag is scanned) -->
@@ -121,71 +125,89 @@
 
             <!-- Loading State -->
             <div id="finder-loading" class="text-center py-16 space-y-3">
-                <div class="w-12 h-12 border-4 border-lazo-coral border-t-transparent rounded-full animate-spin mx-auto"></div>
+                <div
+                     class="w-12 h-12 border-4 border-lazo-coral border-t-transparent rounded-full animate-spin mx-auto">
+                </div>
                 <p class="text-sm font-semibold text-slate-600">Buscando datos de la mascota...</p>
             </div>
 
             <!-- Not Found State -->
-            <div id="finder-not-found" class="hidden bg-white p-8 rounded-3xl text-center shadow-xl border border-slate-200 space-y-4">
-                <div class="w-16 h-16 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center text-2xl mx-auto">
+            <div id="finder-not-found"
+                 class="hidden bg-white p-8 rounded-3xl text-center shadow-xl border border-slate-200 space-y-4">
+                <div
+                     class="w-16 h-16 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center text-2xl mx-auto">
                     <i class="fa-solid fa-triangle-exclamation"></i>
                 </div>
                 <h3 class="text-xl font-bold text-slate-800">Medalla no registrada</h3>
                 <p class="text-xs text-slate-500 leading-relaxed max-w-xs mx-auto">
-                    No encontramos ninguna mascota vinculada al código <span id="not-found-tag-id" class="font-mono font-bold text-lazo-coral bg-orange-50 px-2 py-0.5 rounded"></span>.
+                    No encontramos ninguna mascota vinculada al código <span id="not-found-tag-id"
+                          class="font-mono font-bold text-lazo-coral bg-orange-50 px-2 py-0.5 rounded"></span>.
                 </p>
                 <div class="pt-2">
-                    <a href="./" class="inline-block px-5 py-2.5 btn-lazo-primary text-white rounded-xl text-xs font-bold transition shadow-sm">
+                    <a href="./"
+                       class="inline-block px-5 py-2.5 btn-lazo-primary text-white rounded-xl text-xs font-bold transition shadow-sm">
                         Ir al Portal Principal
                     </a>
                 </div>
             </div>
 
             <!-- Pet Emergency Card -->
-            <div id="finder-content" class="hidden bg-white rounded-3xl overflow-hidden shadow-xl border border-slate-200">
-                <div id="finder-header-banner" class="bg-lazo-gradient text-white p-6 text-center relative overflow-hidden shadow-xl">
-                    <div class="w-28 h-28 mx-auto rounded-3xl overflow-hidden border-4 border-white/40 shadow-xl mb-3 relative bg-slate-200">
+            <div id="finder-content"
+                 class="hidden bg-white rounded-3xl overflow-hidden shadow-xl border border-slate-200">
+                <div id="finder-header-banner"
+                     class="bg-lazo-gradient text-white p-6 text-center relative overflow-hidden shadow-xl">
+                    <div
+                         class="w-28 h-28 mx-auto rounded-3xl overflow-hidden border-4 border-white/40 shadow-xl mb-3 relative bg-slate-200">
                         <img id="finder-photo" src="" alt="Foto de la mascota" class="w-full h-full object-cover">
                     </div>
-                    <div id="finder-status-badge" class="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500 text-white shadow-md">
+                    <div id="finder-status-badge"
+                         class="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500 text-white shadow-md">
                         <i class="fa-solid fa-circle-check"></i>
                         <span>Mascota Segura</span>
                     </div>
                     <h2 id="finder-name" class="text-3xl font-black mt-2 tracking-tight"></h2>
                     <p id="finder-breed-age" class="text-xs text-orange-100 font-medium"></p>
-                    <div class="mt-2 inline-block px-2.5 py-0.5 bg-black/25 rounded-lg text-[10px] font-mono text-orange-200">
+                    <div
+                         class="mt-2 inline-block px-2.5 py-0.5 bg-black/25 rounded-lg text-[10px] font-mono text-orange-200">
                         Tag ID: <span id="finder-tag-pill" class="text-white font-bold"></span>
                     </div>
                 </div>
 
                 <div class="p-6 space-y-4">
                     <!-- Urgent Alert Banner when Lost -->
-                    <div id="finder-lost-alert-box" class="hidden p-4 rounded-2xl bg-rose-50 border-2 border-rose-300 text-rose-900 text-xs font-bold text-center space-y-1 animate-pulse">
+                    <div id="finder-lost-alert-box"
+                         class="hidden p-4 rounded-2xl bg-rose-50 border-2 border-rose-300 text-rose-900 text-xs font-bold text-center space-y-1 animate-pulse">
                         <p class="text-sm font-black flex items-center justify-center">
-                            <i class="fa-solid fa-triangle-exclamation text-rose-600 mr-2"></i> ¡ESTA MASCOTA ESTÁ PERDIDA!
+                            <i class="fa-solid fa-triangle-exclamation text-rose-600 mr-2"></i> ¡ESTA MASCOTA ESTÁ
+                            PERDIDA!
                         </p>
-                        <p class="text-rose-700 font-normal">Por favor comunicate con el dueño de inmediato para devolverlo a su familia.</p>
+                        <p class="text-rose-700 font-normal">Por favor comunicate con el dueño de inmediato para
+                            devolverlo a su familia.</p>
                     </div>
 
                     <!-- Reward Box -->
-                    <div id="finder-reward-box" class="hidden p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs text-center font-bold">
+                    <div id="finder-reward-box"
+                         class="hidden p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs text-center font-bold">
                         <i class="fa-solid fa-award text-amber-600 mr-1.5"></i> <span id="finder-reward-text"></span>
                     </div>
 
                     <!-- Primary Contact Actions -->
                     <div class="space-y-2.5">
-                        <a id="finder-call-btn" href="tel:" class="w-full py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-bold text-sm flex items-center justify-center space-x-2 shadow-lg shadow-emerald-600/20 transition active:scale-[0.98]">
+                        <a id="finder-call-btn" href="tel:"
+                           class="w-full py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-bold text-sm flex items-center justify-center space-x-2 shadow-lg shadow-emerald-600/20 transition active:scale-[0.98]">
                             <i class="fa-solid fa-phone text-base"></i>
                             <span id="finder-call-text">Llamar al Dueño</span>
                         </a>
 
-                        <a id="finder-whatsapp-btn" href="#" target="_blank" class="w-full py-3.5 px-4 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-2xl font-bold text-sm flex items-center justify-center space-x-2 transition active:scale-[0.98]">
+                        <a id="finder-whatsapp-btn" href="#" target="_blank"
+                           class="w-full py-3.5 px-4 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-2xl font-bold text-sm flex items-center justify-center space-x-2 transition active:scale-[0.98]">
                             <i class="fa-brands fa-whatsapp text-lg text-emerald-600"></i>
                             <span>Enviar Mensaje por WhatsApp</span>
                         </a>
 
                         <div id="finder-alt-phone-box" class="hidden">
-                            <a id="finder-alt-call-btn" href="tel:" class="w-full py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-semibold text-xs flex items-center justify-center space-x-2 transition">
+                            <a id="finder-alt-call-btn" href="tel:"
+                               class="w-full py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-semibold text-xs flex items-center justify-center space-x-2 transition">
                                 <i class="fa-solid fa-phone-volume text-slate-500"></i>
                                 <span id="finder-alt-call-text">Teléfono Alternativo</span>
                             </a>
@@ -194,12 +216,14 @@
 
                     <!-- Real GPS Sharing Feature -->
                     <div class="pt-2">
-                        <button onclick="shareFinderLocation()" class="w-full py-3 px-4 btn-lazo-secondary rounded-2xl font-bold text-xs flex items-center justify-center space-x-2 transition">
+                        <button onclick="shareFinderLocation()"
+                                class="w-full py-3 px-4 btn-lazo-secondary rounded-2xl font-bold text-xs flex items-center justify-center space-x-2 transition">
                             <i class="fa-solid fa-location-crosshairs text-lazo-coral"></i>
                             <span>📍 Compartir mi Ubicación GPS con el Dueño</span>
                         </button>
                         <div id="finder-gps-feedback" class="mt-2 hidden"></div>
-                        <p class="text-[10px] text-slate-400 text-center mt-1">Envía tu ubicación exacta por WhatsApp o SMS para que el dueño pueda buscar a la mascota.</p>
+                        <p class="text-[10px] text-slate-400 text-center mt-1">Envía tu ubicación exacta por WhatsApp o
+                            SMS para que el dueño pueda buscar a la mascota.</p>
                     </div>
 
                     <!-- Vital Details & Medical -->
@@ -222,13 +246,16 @@
                         </div>
                         <div>
                             <span class="text-slate-500 font-medium block mb-1">Notas Médicas & Alergias:</span>
-                            <p id="finder-medical" class="p-2.5 bg-white rounded-xl border border-slate-200 text-slate-700 text-xs leading-relaxed"></p>
+                            <p id="finder-medical"
+                               class="p-2.5 bg-white rounded-xl border border-slate-200 text-slate-700 text-xs leading-relaxed">
+                            </p>
                         </div>
                     </div>
 
                     <!-- Footer Link -->
                     <div class="pt-4 text-center">
-                        <button onclick="openAuthModal()" class="text-xs text-lazo-coral hover:text-lazo-magenta font-semibold underline">
+                        <button onclick="openAuthModal()"
+                                class="text-xs text-lazo-coral hover:text-lazo-magenta font-semibold underline">
                             ¿Sos el dueño de esta mascota? Iniciar sesión para gestionar
                         </button>
                     </div>
@@ -243,15 +270,18 @@
             <div class="bg-white rounded-3xl overflow-hidden shadow-xl border border-slate-200">
                 <!-- Header Banner -->
                 <div class="bg-lazo-gradient text-white p-6 text-center relative overflow-hidden shadow-xl">
-                    <div class="w-20 h-20 mx-auto rounded-3xl bg-white/20 backdrop-blur-sm border-2 border-white/40 flex items-center justify-center text-3xl shadow-lg mb-3">
+                    <div
+                         class="w-20 h-20 mx-auto rounded-3xl bg-white/20 backdrop-blur-sm border-2 border-white/40 flex items-center justify-center text-3xl shadow-lg mb-3">
                         <i class="fa-solid fa-wand-magic-sparkles text-amber-300"></i>
                     </div>
-                    <div class="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-bold bg-white text-lazo-coral shadow-md mb-2">
+                    <div
+                         class="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-bold bg-white text-lazo-coral shadow-md mb-2">
                         <i class="fa-solid fa-lock-open"></i>
                         <span>Medalla Lista para Activar</span>
                     </div>
                     <h2 class="text-2xl font-black tracking-tight">¡Activá tu Collar LAZO!</h2>
-                    <p class="text-xs text-orange-100 font-medium mt-1">Conectá esta medalla inteligente con tu mascota para protegerla para siempre.</p>
+                    <p class="text-xs text-orange-100 font-medium mt-1">Conectá esta medalla inteligente con tu mascota
+                        para protegerla para siempre.</p>
                     <div class="mt-3 inline-block px-3 py-1 bg-black/25 rounded-xl text-xs font-mono text-orange-200">
                         Tag ID: <span id="claim-tag-pill" class="text-white font-bold"></span>
                     </div>
@@ -260,34 +290,53 @@
                 <!-- Activation Form Body -->
                 <div class="p-6 sm:p-8 space-y-6">
                     <!-- Retail Security Notice -->
-                    <div class="p-4 bg-orange-50 border border-orange-200 rounded-2xl flex items-start space-x-3 text-xs text-orange-950">
+                    <div
+                         class="p-4 bg-orange-50 border border-orange-200 rounded-2xl flex items-start space-x-3 text-xs text-orange-950">
                         <i class="fa-solid fa-shield-halved text-lazo-coral text-base mt-0.5 shrink-0"></i>
                         <div>
-                            <span class="font-bold block text-slate-800 mb-0.5">Protección contra fraudes en tiendas:</span>
+                            <span class="font-bold block text-slate-800 mb-0.5">Protección contra fraudes en
+                                tiendas:</span>
                             <p class="text-slate-600 leading-relaxed text-[11px]">
-                                Para evitar que personas no autorizadas activen collares antes de comprarlos, cada medalla viene protegida por un <strong>Código Secreto (PIN)</strong> impreso en la tarjeta dentro de la cajita.
+                                Para evitar que personas no autorizadas activen collares antes de comprarlos, cada
+                                medalla viene protegida por un <strong>Código Secreto (PIN)</strong> impreso en la
+                                tarjeta dentro de la cajita.
                             </p>
                         </div>
                     </div>
 
                     <!-- Step 1: Secret PIN Input -->
                     <div class="space-y-2">
-                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center justify-between">
+                        <label
+                               class="block text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center justify-between">
                             <span>1. Código Secreto de Activación (PIN)</span>
                             <span class="text-[10px] text-lazo-coral font-bold normal-case">Impreso en la caja</span>
                         </label>
-                        <input type="text" id="claim-pin-input" maxlength="10" placeholder="Ej: A83F92" class="w-full text-center font-mono font-black text-2xl tracking-widest uppercase py-3 px-4 rounded-2xl border-2 border-orange-200 focus:border-lazo-coral focus:ring-4 focus:ring-orange-100 transition shadow-inner bg-slate-50">
-                        <p class="text-[11px] text-slate-400 text-center">Ingresá el código de 6 caracteres que vino dentro del paquete de tu collar.</p>
+                        <input type="text" id="claim-pin-input" maxlength="10" placeholder="Ej: A83F92"
+                               class="w-full text-center font-mono font-black text-2xl tracking-widest uppercase py-3 px-4 rounded-2xl border-2 border-orange-200 focus:border-lazo-coral focus:ring-4 focus:ring-orange-100 transition shadow-inner bg-slate-50">
+                        <p class="text-[11px] text-slate-400 text-center">Ingresá el código de 6 caracteres que vino
+                            dentro del paquete de tu collar.</p>
                     </div>
 
                     <!-- Step 2: Owner Auth Status / Form -->
                     <div id="claim-auth-section" class="pt-2 border-t border-slate-100 space-y-3">
-                        <div id="claim-auth-logged-in" class="hidden p-3 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-between">
-                            <div class="text-xs text-emerald-900">
-                                <span class="font-bold flex items-center"><i class="fa-solid fa-circle-check text-emerald-600 mr-1.5"></i> Conectado como:</span>
-                                <span id="claim-user-email" class="font-semibold text-slate-700 block truncate max-w-[200px]"></span>
+                        <div id="claim-auth-logged-in"
+                             class="hidden p-3.5 bg-amber-50/80 border border-amber-200 rounded-2xl space-y-2">
+                            <div class="flex items-center justify-between">
+                                <div class="text-xs text-amber-950">
+                                    <span class="font-bold flex items-center">
+                                        <i class="fa-solid fa-user-check text-amber-600 mr-1.5"></i>
+                                        Conectado como:
+                                    </span>
+                                    <span id="claim-user-email" class="font-bold text-slate-800 block truncate max-w-[220px]"></span>
+                                </div>
+                                <button type="button" onclick="window.pawDB.signOut(); checkClaimAuthStatus();"
+                                        class="px-2.5 py-1 bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 text-[11px] rounded-lg font-bold transition">
+                                    Cerrar sesión
+                                </button>
                             </div>
-                            <button type="button" onclick="window.pawDB.signOut(); checkClaimAuthStatus();" class="text-[11px] text-emerald-800 hover:underline font-bold">Cambiar</button>
+                            <p class="text-[11px] text-amber-800 leading-relaxed border-t border-amber-200/60 pt-2">
+                                ℹ️ Esta medalla es <strong>completamente nueva y no tiene datos</strong>. Al activarla ahora, se vinculará como una mascota adicional bajo tu cuenta actual. Si eres un cliente nuevo, haz clic en <em>Cerrar sesión</em> para registrarte con otro correo.
+                            </p>
                         </div>
 
                         <div id="claim-auth-logged-out" class="space-y-3">
@@ -297,19 +346,25 @@
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
                                     <label class="text-[10px] font-bold text-slate-500 uppercase">Tu Nombre</label>
-                                    <input type="text" id="claim-owner-name" placeholder="Ej: Carlos B." class="w-full text-xs p-2.5 rounded-xl border border-slate-200 focus:border-lazo-coral focus:ring-2 focus:ring-orange-100 transition">
+                                    <input type="text" id="claim-owner-name" placeholder="Ej: Carlos B."
+                                           class="w-full text-xs p-2.5 rounded-xl border border-slate-200 focus:border-lazo-coral focus:ring-2 focus:ring-orange-100 transition">
                                 </div>
                                 <div>
-                                    <label class="text-[10px] font-bold text-slate-500 uppercase">Correo Electrónico</label>
-                                    <input type="email" id="claim-owner-email" placeholder="carlos@gmail.com" class="w-full text-xs p-2.5 rounded-xl border border-slate-200 focus:border-lazo-coral focus:ring-2 focus:ring-orange-100 transition">
+                                    <label class="text-[10px] font-bold text-slate-500 uppercase">Correo
+                                        Electrónico</label>
+                                    <input type="email" id="claim-owner-email" placeholder="carlos@gmail.com"
+                                           class="w-full text-xs p-2.5 rounded-xl border border-slate-200 focus:border-lazo-coral focus:ring-2 focus:ring-orange-100 transition">
                                 </div>
                             </div>
                             <div>
-                                <label class="text-[10px] font-bold text-slate-500 uppercase">Creá una Contraseña (mín. 4 carac.)</label>
-                                <input type="password" id="claim-owner-pass" placeholder="••••••••" class="w-full text-xs p-2.5 rounded-xl border border-slate-200 focus:border-lazo-coral focus:ring-2 focus:ring-orange-100 transition">
+                                <label class="text-[10px] font-bold text-slate-500 uppercase">Creá una Contraseña (mín.
+                                    4 carac.)</label>
+                                <input type="password" id="claim-owner-pass" placeholder="••••••••"
+                                       class="w-full text-xs p-2.5 rounded-xl border border-slate-200 focus:border-lazo-coral focus:ring-2 focus:ring-orange-100 transition">
                             </div>
                             <div class="text-center pt-1">
-                                <button type="button" onclick="openAuthModal()" class="text-xs text-lazo-coral hover:underline font-semibold">
+                                <button type="button" onclick="openAuthModal()"
+                                        class="text-xs text-lazo-coral hover:underline font-semibold">
                                     ¿Ya tenés cuenta en LAZO? Iniciar Sesión aquí
                                 </button>
                             </div>
@@ -323,34 +378,45 @@
                         </label>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
-                                <label class="text-[10px] font-bold text-slate-500 uppercase">Nombre de la Mascota *</label>
-                                <input type="text" id="claim-pet-name" placeholder="Ej: Kiwi, Luna, Toby" class="w-full text-xs p-2.5 rounded-xl border border-slate-200 focus:border-lazo-coral focus:ring-2 focus:ring-orange-100 transition font-bold">
+                                <label class="text-[10px] font-bold text-slate-500 uppercase">Nombre de la Mascota
+                                    *</label>
+                                <input type="text" id="claim-pet-name" placeholder="Ej: Toby, Luna, Milo"
+                                       class="w-full text-xs p-2.5 rounded-xl border border-slate-200 focus:border-lazo-coral focus:ring-2 focus:ring-orange-100 transition font-bold">
                             </div>
                             <div>
                                 <label class="text-[10px] font-bold text-slate-500 uppercase">Raza o Especie</label>
-                                <input type="text" id="claim-pet-breed" placeholder="Ej: Golden Retriever, Mestizo" class="w-full text-xs p-2.5 rounded-xl border border-slate-200 focus:border-lazo-coral focus:ring-2 focus:ring-orange-100 transition">
+                                <input type="text" id="claim-pet-breed" placeholder="Ej: Golden Retriever, Mestizo"
+                                       class="w-full text-xs p-2.5 rounded-xl border border-slate-200 focus:border-lazo-coral focus:ring-2 focus:ring-orange-100 transition">
                             </div>
                         </div>
 
                         <div>
-                            <label class="text-[10px] font-bold text-slate-500 uppercase">Teléfono de Emergencia (WhatsApp) *</label>
-                            <input type="tel" id="claim-pet-phone" placeholder="Ej: +54 9 11 1234-5678" class="w-full text-xs p-2.5 rounded-xl border border-slate-200 focus:border-lazo-coral focus:ring-2 focus:ring-orange-100 transition">
-                            <p class="text-[10px] text-slate-400 mt-1">Este es el número que verá quien encuentre a tu mascota.</p>
+                            <label class="text-[10px] font-bold text-slate-500 uppercase">Teléfono de Emergencia
+                                (WhatsApp) *</label>
+                            <input type="tel" id="claim-pet-phone" placeholder="Ej: +54 9 11 1234-5678"
+                                   class="w-full text-xs p-2.5 rounded-xl border border-slate-200 focus:border-lazo-coral focus:ring-2 focus:ring-orange-100 transition">
+                            <p class="text-[10px] text-slate-400 mt-1">Este es el número que verá quien encuentre a tu
+                                mascota.</p>
                         </div>
 
                         <div>
-                            <label class="text-[10px] font-bold text-slate-500 uppercase">Notas Médicas o Cuidados (Opcional)</label>
-                            <textarea id="claim-pet-notes" rows="2" placeholder="Ej: Es alérgico al pollo, necesita medicación diaria..." class="w-full text-xs p-2.5 rounded-xl border border-slate-200 focus:border-lazo-coral focus:ring-2 focus:ring-orange-100 transition"></textarea>
+                            <label class="text-[10px] font-bold text-slate-500 uppercase">Notas Médicas o Cuidados
+                                (Opcional)</label>
+                            <textarea id="claim-pet-notes" rows="2"
+                                      placeholder="Ej: Es alérgico al pollo, necesita medicación diaria..."
+                                      class="w-full text-xs p-2.5 rounded-xl border border-slate-200 focus:border-lazo-coral focus:ring-2 focus:ring-orange-100 transition"></textarea>
                         </div>
                     </div>
 
-                    <div id="claim-error-box" class="hidden p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-semibold flex items-center space-x-2">
+                    <div id="claim-error-box"
+                         class="hidden p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-semibold flex items-center space-x-2">
                         <i class="fa-solid fa-circle-exclamation shrink-0"></i>
                         <span id="claim-error-text"></span>
                     </div>
 
                     <!-- Submit Button -->
-                    <button type="button" onclick="submitTagClaim()" id="btn-submit-claim" class="w-full py-3.5 btn-lazo-primary text-white font-bold rounded-2xl shadow-lg hover:shadow-xl transition flex items-center justify-center space-x-2 text-sm">
+                    <button type="button" onclick="submitTagClaim()" id="btn-submit-claim"
+                            class="w-full py-3.5 btn-lazo-primary text-white font-bold rounded-2xl shadow-lg hover:shadow-xl transition flex items-center justify-center space-x-2 text-sm">
                         <i class="fa-solid fa-shield-cat text-lg"></i>
                         <span>Activar Collar y Proteger a mi Mascota</span>
                     </button>
@@ -367,85 +433,339 @@
         <!-- =============================================================== -->
         <!-- VIEW 2: PORTAL LANDING VIEW (When visiting root without tag) -->
         <!-- =============================================================== -->
-        <div id="view-portal" class="max-w-2xl mx-auto space-y-8 py-4 sm:py-6 animate-in fade-in duration-200">
-            <!-- Hero Value Proposition (Only Single Header Logo) -->
-            <div class="text-center pt-2 pb-1">
-                <p class="hero-tagline-white max-w-md mx-auto">
-                    Red inteligente de rescate e identificación de mascotas mediante medallas NFC y códigos QR. Sin aplicaciones obligatorias.
-                </p>
+        <div id="view-portal" class="relative max-w-2xl mx-auto space-y-6 py-2 sm:py-4 animate-in fade-in duration-200">
+            <!-- Side-Poking Mascots for Wide Screens (Cat on Left, Dog on Right in whitespace) -->
+            <!-- Poking Cat (Left side of main content) -->
+            <div class="mascot-poke mascot-poke-left hidden lg:block" aria-hidden="true">
+                <img src="images/lazo-cat.png" alt="Gato LAZO" class="mascot-poke-img mascot-poke-cat">
             </div>
 
-            <!-- Search by Tag Card -->
-            <div class="bg-white p-5 sm:p-7 rounded-2xl sm:rounded-3xl shadow-xl border border-orange-100 space-y-4">
-                <h3 class="font-bold text-sm text-slate-800 flex items-center">
-                    <i class="fa-solid fa-magnifying-glass text-lazo-coral mr-2"></i> ¿Encontraste un perro o gato con medalla LAZO?
-                </h3>
-                <p class="text-xs text-slate-500">Ingresá el código grabado en su medalla para ver su ficha y contactar a la familia:</p>
-                <div class="flex flex-col sm:flex-row gap-2 w-full">
-                    <input type="text" id="portal-tag-input" placeholder="ej. LAZO-8A3F92" class="w-full min-w-0 flex-1 px-3.5 py-3 rounded-xl sm:rounded-2xl border border-slate-200 font-mono text-sm uppercase focus:ring-2 focus:ring-orange-500 focus:outline-none">
-                    <button onclick="searchTagFromPortal()" class="w-full sm:w-auto px-6 py-3 btn-lazo-primary text-white font-bold text-xs rounded-xl sm:rounded-2xl transition shadow-md shrink-0">
-                        Buscar
+            <!-- Poking Dog (Right side of main content) -->
+            <div class="mascot-poke mascot-poke-right hidden lg:block" aria-hidden="true">
+                <img src="images/lazo-dog.png" alt="Perro LAZO" class="mascot-poke-img mascot-poke-dog">
+            </div>
+
+            <!-- Hero Brand Card -->
+            <div class="relative z-10 overflow-hidden rounded-3xl bg-white shadow-2xl border border-rose-100">
+                <!-- Small screens (< lg): Hero Photo Background Banner -->
+                <div class="block lg:hidden relative w-full h-64 sm:h-80 overflow-hidden bg-sky-400">
+                    <img src="images/lazo-pets-hero.jpg" alt="Mascotas Protegidas LAZO"
+                         class="w-full h-full object-cover object-[center_35%] transform hover:scale-105 transition duration-700">
+                    <div
+                         class="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/50 to-transparent flex flex-col justify-end p-5 sm:p-7 text-white">
+                        <div class="inline-flex items-center gap-2 flex-wrap mb-2">
+                            <span class="lazo-pill-badge text-[11px] py-1 px-3">
+                                <i class="fa-solid fa-paw text-xs"></i> A un paso más cerca de casa
+                            </span>
+                            <span class="lazo-pill-badge-outline text-[11px] py-1 px-3">
+                                Tecnología NFC y QR
+                            </span>
+                        </div>
+                        <h2 class="text-2xl sm:text-3xl font-black tracking-tight leading-tight drop-shadow-md">
+                            La forma más inteligente de proteger a tu mascota
+                        </h2>
+                        <p class="text-xs sm:text-sm text-white/90 mt-1 max-w-lg font-medium drop-shadow-sm">
+                            Medalla inteligente sin aplicaciones obligatorias. Acercá cualquier teléfono o escaneá el QR
+                            para contactar a la familia con ubicación GPS.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Wide screens (>= lg): Sleek Branded Header without Photo (Pets Poke from the Sides) -->
+                <div class="hidden lg:block relative p-8 xl:p-9 bg-gradient-to-br from-slate-950 via-slate-900 to-rose-950 text-white overflow-hidden">
+                    <div class="absolute -top-20 -right-20 w-64 h-64 bg-rose-500/15 rounded-full blur-3xl pointer-events-none"></div>
+                    <div class="absolute -bottom-20 -left-20 w-64 h-64 bg-lazo-coral/15 rounded-full blur-3xl pointer-events-none"></div>
+                    
+                    <div class="relative z-10 max-w-lg">
+                        <div class="inline-flex items-center gap-2 flex-wrap mb-3">
+                            <span class="lazo-pill-badge text-xs py-1 px-3.5 shadow-sm">
+                                <i class="fa-solid fa-paw text-xs"></i> A un paso más cerca de casa
+                            </span>
+                            <span class="lazo-pill-badge-outline text-xs py-1 px-3.5 border-rose-200/40 text-white">
+                                Tecnología NFC y QR
+                            </span>
+                        </div>
+                        <h2 class="text-3xl font-black tracking-tight leading-tight drop-shadow-md text-white">
+                            La forma más inteligente de proteger a tu mascota
+                        </h2>
+                        <p class="text-sm text-rose-100/90 mt-2 max-w-md font-medium leading-relaxed drop-shadow-sm">
+                            Medalla inteligente sin aplicaciones obligatorias. Acercá cualquier teléfono o escaneá el QR
+                            para contactar a la familia con ubicación GPS.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Search by Tag Card (Styled with packaging accents) -->
+            <div
+                 class="bg-white p-5 sm:p-6 rounded-2xl sm:rounded-3xl shadow-xl border border-rose-100 space-y-3 relative overflow-hidden">
+                <div class="flex items-center space-x-2.5">
+                    <div
+                         class="w-9 h-9 rounded-2xl bg-rose-50 text-lazo-magenta flex items-center justify-center font-bold text-sm shadow-sm shrink-0">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-black text-sm text-slate-800">¿Encontraste una mascota con medalla LAZO?</h3>
+                        <p class="text-[11px] text-slate-500">Ingresá el código grabado en su medalla para ver su ficha
+                            y avisar a su familia:</p>
+                    </div>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-2 w-full pt-1">
+                    <input type="text" id="portal-tag-input" placeholder="ej. LAZO-8A3F92"
+                           class="w-full min-w-0 flex-1 px-4 py-3 rounded-xl sm:rounded-2xl border border-slate-200 font-mono text-sm uppercase focus:ring-2 focus:ring-lazo-coral focus:border-lazo-coral focus:outline-none bg-slate-50">
+                    <button onclick="searchTagFromPortal()"
+                            class="w-full sm:w-auto px-6 py-3 btn-lazo-primary text-white font-bold text-xs rounded-xl sm:rounded-2xl transition shadow-md shrink-0 flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-search"></i>
+                        <span>Buscar Mascota</span>
                     </button>
                 </div>
             </div>
 
-            <!-- REA Feature 1: How it Works in 3 Steps -->
-            <div class="space-y-4">
+            <!-- Packaging Illustrated 2-Step Activation (Matching Front Card) -->
+            <div
+                 class="bg-lazo-gradient rounded-3xl p-5 sm:p-7 text-white shadow-xl space-y-5 relative overflow-hidden">
                 <div class="text-center space-y-1">
-                    <h3 class="section-title-white">¿Cómo funciona LAZO?</h3>
-                    <p class="section-subtitle-white">Tres pasos simples para proteger a tu mascota para siempre.</p>
+                    <div
+                         class="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-white/20 backdrop-blur-md text-white border border-white/30 mb-0.5">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <span>Activación Inmediata</span>
+                    </div>
+                    <h3 class="text-xl sm:text-2xl font-black tracking-tight">Activá tu medalla en 2 simples pasos</h3>
+                    <p class="text-xs text-rose-100 max-w-md mx-auto">Diseñada para que proteger a tu mejor amigo sea
+                        automático y sin complicaciones.</p>
                 </div>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                    <div class="card-lazo-feature p-4 text-center space-y-2">
-                        <div class="w-10 h-10 rounded-xl bg-orange-50 text-lazo-coral flex items-center justify-center font-black mx-auto text-sm shadow-sm">1</div>
-                        <h4 class="font-bold text-xs text-slate-900">Colocá la medalla</h4>
-                        <p class="text-[11px] text-slate-500 leading-relaxed">Enganchala al collar. Es liviana, resistente al agua y no requiere pilas ni recargas.</p>
+
+                <!-- 2 Big Illustrated Packaging Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Paso 1 -->
+                    <div
+                         class="bg-white rounded-2xl p-5 text-slate-800 shadow-lg flex flex-col items-center text-center space-y-3 border border-rose-100">
+                        <div class="w-24 h-24 flex items-center justify-center drop-shadow-md">
+                            <img src="images/badge-step1.svg" alt="Paso 1: Colocá su LAZO"
+                                 class="w-full h-full object-contain">
+                        </div>
+                        <div
+                             class="inline-flex items-center space-x-1 px-3 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-lazo-magenta text-xs font-black uppercase tracking-wider">
+                            <span>Paso</span>
+                            <span class="text-sm font-black text-lazo-coral">1</span>
+                        </div>
+                        <h4 class="text-base font-black text-slate-900">Colocá su LAZO</h4>
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            Enganchá el mosquetón al orificio de la medalla y colocala en el collar de tu mascota. 100%
+                            resistente al agua y sin batería.
+                        </p>
                     </div>
-                    <div class="card-lazo-feature p-4 text-center space-y-2">
-                        <div class="w-10 h-10 rounded-xl bg-pink-50 text-lazo-magenta flex items-center justify-center font-black mx-auto text-sm shadow-sm">2</div>
-                        <h4 class="font-bold text-xs text-slate-900">Cargá su ficha digital</h4>
-                        <p class="text-[11px] text-slate-500 leading-relaxed">Cargá tus contactos, WhatsApp, datos médicos y foto. Podés actualizarla cuando quieras.</p>
+
+                    <!-- Paso 2 -->
+                    <div
+                         class="bg-white rounded-2xl p-5 text-slate-800 shadow-lg flex flex-col items-center text-center space-y-3 border border-rose-100">
+                        <div class="w-24 h-28 flex items-center justify-center drop-shadow-md">
+                            <img src="images/badge-step2.svg" alt="Paso 2: Cargá su ficha digital"
+                                 class="w-full h-full object-contain">
+                        </div>
+                        <div
+                             class="inline-flex items-center space-x-1 px-3 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-lazo-magenta text-xs font-black uppercase tracking-wider">
+                            <span>Paso</span>
+                            <span class="text-sm font-black text-lazo-coral">2</span>
+                        </div>
+                        <h4 class="text-base font-black text-slate-900">Cargá su ficha digital</h4>
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            Apoyá el celu para activar el chip NFC o escaneá el QR para cargar su foto, contactos de
+                            emergencia y ficha veterinaria.
+                        </p>
                     </div>
-                    <div class="card-lazo-feature p-4 text-center space-y-2">
-                        <div class="w-10 h-10 rounded-xl bg-orange-50 text-lazo-coral flex items-center justify-center font-black mx-auto text-sm shadow-sm">3</div>
-                        <h4 class="font-bold text-xs text-slate-900">Te contactan al instante</h4>
-                        <p class="text-[11px] text-slate-500 leading-relaxed">Cualquier persona acerca su celular, ve tu ficha y te llama o comparte su GPS con 1 toque.</p>
+                </div>
+
+                <!-- Diagonal Paw Print Trail -->
+                <div class="flex items-center justify-center gap-3 text-white/80 pt-1">
+                    <span class="text-xs font-black uppercase tracking-widest text-white px-2">Tecnología NFC y
+                        QR</span>
+                </div>
+            </div>
+
+            <!-- Packaging Back: 4-Step Setup & Rescue Protocol -->
+            <div class="bg-white p-5 sm:p-8 rounded-2xl sm:rounded-3xl shadow-xl border border-rose-100 space-y-6">
+                <div class="text-center space-y-1">
+                    <div
+                         class="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider badge-lazo mb-1">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <span>Guía de Inicio Rápido</span>
+                    </div>
+                    <h3 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">Activá tu LAZO</h3>
+                    <p class="text-xs text-slate-500 max-w-md mx-auto">En menos de 2 minutos tu perro o gato queda
+                        protegido para siempre.</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Step 1 (Mosqueton) -->
+                    <div
+                         class="p-4 rounded-2xl bg-gradient-to-br from-rose-50/60 to-orange-50/40 border border-rose-100 flex items-start space-x-3.5">
+                        <div class="lazo-step-badge shrink-0"><i class="fa-solid fa-link text-white text-sm"></i></div>
+                        <div class="space-y-1">
+                            <h4 class="font-black text-xs text-slate-900">Colocale el mosquetón</h4>
+                            <p class="text-[11px] text-slate-600 leading-relaxed">Enganchá el mosquetón metálico
+                                reforzado incluido en el orificio de tu medalla LAZO.</p>
+                        </div>
+                    </div>
+
+                    <!-- Step 2 (NFC) -->
+                    <div
+                         class="p-4 rounded-2xl bg-gradient-to-br from-rose-50/60 to-orange-50/40 border border-rose-100 flex items-start space-x-3.5">
+                        <div class="lazo-step-badge shrink-0"><i
+                               class="fa-solid fa-mobile-screen-button text-white text-sm"></i></div>
+                        <div class="space-y-1">
+                            <h4 class="font-black text-xs text-slate-900">Apoyá el celu en el chip NFC</h4>
+                            <p class="text-[11px] text-slate-600 leading-relaxed">Acercá la parte trasera de tu teléfono
+                                a la medalla para sincronizarla al instante.</p>
+                        </div>
+                    </div>
+
+                    <!-- Step 3 (Perfil) -->
+                    <div
+                         class="p-4 rounded-2xl bg-gradient-to-br from-rose-50/60 to-orange-50/40 border border-rose-100 flex items-start space-x-3.5">
+                        <div class="lazo-step-badge shrink-0"><i class="fa-solid fa-id-card text-white text-sm"></i>
+                        </div>
+                        <div class="space-y-1">
+                            <h4 class="font-black text-xs text-slate-900">Completá el perfil en la web</h4>
+                            <p class="text-[11px] text-slate-600 leading-relaxed">Cargá su nombre, foto, teléfonos de
+                                contacto y ficha médica o veterinaria.</p>
+                        </div>
+                    </div>
+
+                    <!-- Step 4 (Collar) -->
+                    <div
+                         class="p-4 rounded-2xl bg-gradient-to-br from-rose-50/60 to-orange-50/40 border border-rose-100 flex items-start space-x-3.5">
+                        <div class="lazo-step-badge shrink-0"><i class="fa-solid fa-shield-cat text-white text-sm"></i>
+                        </div>
+                        <div class="space-y-1">
+                            <h4 class="font-black text-xs text-slate-900">Colocá el LAZO en el collar</h4>
+                            <p class="text-[11px] text-slate-600 leading-relaxed">¡Listo! Tu mascota ya cuenta con
+                                protección inteligente las 24 horas.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dashed divider from packaging -->
+                <div class="lazo-dashed-divider"></div>
+
+                <!-- Packaging Back: ¿Qué pasa si tu mascota se pierde? -->
+                <div class="space-y-4">
+                    <div class="text-center space-y-1">
+                        <h4
+                            class="text-base sm:text-lg font-black text-slate-900 flex items-center justify-center gap-2">
+                            <span>¿Qué pasa si tu mascota se pierde?</span>
+                        </h4>
+                        <p class="text-xs text-slate-500">El protocolo de rescate inmediato LAZO funciona en 3 etapas:
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-center space-y-2">
+                            <div
+                                 class="w-10 h-10 rounded-2xl bg-rose-100 text-lazo-magenta flex items-center justify-center font-black mx-auto text-sm shadow-sm">
+                                <i class="fa-solid fa-qrcode"></i>
+                            </div>
+                            <span class="text-xs font-black uppercase text-lazo-magenta tracking-wider block">1.
+                                ESCANEO</span>
+                            <p class="text-[11px] text-slate-600 leading-relaxed">Quien la encuentre acerca su celular
+                                al chip NFC o escanea el código QR grabado.</p>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-center space-y-2">
+                            <div
+                                 class="w-10 h-10 rounded-2xl bg-orange-100 text-lazo-coral flex items-center justify-center font-black mx-auto text-sm shadow-sm">
+                                <i class="fa-solid fa-address-book"></i>
+                            </div>
+                            <span class="text-xs font-black uppercase text-lazo-coral tracking-wider block">2.
+                                CONTACTO</span>
+                            <p class="text-[11px] text-slate-600 leading-relaxed">Accede al instante a tus datos de
+                                contacto y a la información médica de tu mascota.</p>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-center space-y-2">
+                            <div
+                                 class="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center font-black mx-auto text-sm shadow-sm">
+                                <i class="fa-solid fa-location-dot"></i>
+                            </div>
+                            <span class="text-xs font-black uppercase text-emerald-600 tracking-wider block">3.
+                                ALERTA</span>
+                            <p class="text-[11px] text-slate-600 leading-relaxed">Recibís una notificación con la
+                                ubicación aproximada donde fue escaneada.</p>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <!-- REA Feature 2: Why LAZO vs Microchip -->
-            <div class="bg-white p-5 sm:p-7 rounded-2xl sm:rounded-3xl shadow-md border border-orange-100 space-y-4">
-                <div class="text-center max-w-lg mx-auto">
-                    <span class="inline-block px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider badge-lazo mb-1.5">Tecnología de Rescate</span>
-                    <h3 class="text-base sm:text-lg font-black text-slate-900">¿Por qué una medalla si ya tiene microchip veterinario?</h3>
-                    <p class="text-xs text-slate-500 mt-1 leading-relaxed">
-                        El microchip inyectado es obligatorio pero invisible. Solo funciona si alguien traslada a tu perro a una clínica con lector especial. LAZO permite que cualquier vecino lo ayude en la vereda en 5 segundos.
-                    </p>
+            <!-- Packaging Guarantees & FAQs -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div
+                     class="bg-white p-4 sm:p-5 rounded-2xl shadow-md border border-rose-100 flex items-start space-x-3.5">
+                    <div
+                         class="w-10 h-10 rounded-2xl bg-amber-50 text-amber-500 flex items-center justify-center shrink-0 shadow-sm">
+                        <svg class="w-5 h-5 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="2" y="7" width="16" height="10" rx="2" ry="2"></rect>
+                            <line x1="22" y1="11" x2="22" y2="13"></line>
+                            <line x1="2" y1="2" x2="20" y2="20"></line>
+                        </svg>
+                    </div>
+                    <div class="space-y-1">
+                        <h4 class="font-black text-xs text-slate-900">¿Necesita batería?</h4>
+                        <p class="text-[11px] text-slate-600 leading-relaxed">No, funciona para siempre sin necesidad de
+                            carga eléctrica. El chip NFC se alimenta de la señal del celular.</p>
+                    </div>
                 </div>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2">
-                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-1">
-                        <span class="text-slate-400 font-bold text-xs uppercase block">Placa común</span>
-                        <p class="text-[11px] text-slate-600">Se raya, el teléfono se borra y no podés cambiar datos sin comprar otra placa.</p>
+
+                <div
+                     class="bg-white p-4 sm:p-5 rounded-2xl shadow-md border border-rose-100 flex items-start space-x-3.5">
+                    <div
+                         class="w-10 h-10 rounded-2xl bg-blue-50 text-blue-500 flex items-center justify-center text-lg shrink-0 shadow-sm">
+                        <i class="fa-solid fa-droplet"></i>
                     </div>
-                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-1">
-                        <span class="text-slate-400 font-bold text-xs uppercase block">Microchip subcutáneo</span>
-                        <p class="text-[11px] text-slate-600">No tiene GPS y requiere un escáner veterinario de 134.2 kHz.</p>
+                    <div class="space-y-1">
+                        <h4 class="font-black text-xs text-slate-900">¿Se puede mojar?</h4>
+                        <p class="text-[11px] text-slate-600 leading-relaxed">Sí, es 100% resistente al agua, barro,
+                            lluvia y a prueba de todas las aventuras de tu perro o gato.</p>
                     </div>
-                    <div class="p-3.5 rounded-xl bg-orange-50 border-2 border-lazo-coral text-center space-y-1 shadow-sm">
-                        <span class="text-lazo-coral font-black text-xs uppercase block">Medalla Inteligente LAZO</span>
-                        <p class="text-[11px] text-slate-800 font-medium">Llamada directa, WhatsApp y ubicación GPS al instante desde cualquier celular.</p>
+                </div>
+
+                <div
+                     class="bg-white p-4 sm:p-5 rounded-2xl shadow-md border border-rose-100 flex items-start space-x-3.5">
+                    <div
+                         class="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg shrink-0 shadow-sm">
+                        <i class="fa-solid fa-mobile-screen-button"></i>
+                    </div>
+                    <div class="space-y-1">
+                        <h4 class="font-black text-xs text-slate-900">Sin Apps Obligatorias</h4>
+                        <p class="text-[11px] text-slate-600 leading-relaxed">Cualquier persona que encuentre a tu
+                            mascota puede escanearla sin tener nada instalado previamente.</p>
+                    </div>
+                </div>
+
+                <div
+                     class="bg-white p-4 sm:p-5 rounded-2xl shadow-md border border-rose-100 flex items-start space-x-3.5">
+                    <div
+                         class="w-10 h-10 rounded-2xl bg-rose-50 text-lazo-magenta flex items-center justify-center text-lg shrink-0 shadow-sm">
+                        <i class="fa-solid fa-shield-halved"></i>
+                    </div>
+                    <div class="space-y-1">
+                        <h4 class="font-black text-xs text-slate-900">Modo Extraviado Activo</h4>
+                        <p class="text-[11px] text-slate-600 leading-relaxed">Activá el botón de emergencia en tu panel
+                            para resaltar la alerta y recibir la ubicación GPS compartida.</p>
                     </div>
                 </div>
             </div>
 
             <!-- Owner Action Card -->
-            <div class="bg-slate-900 text-white p-5 sm:p-7 rounded-2xl sm:rounded-3xl shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4 border border-orange-500/30">
+            <div
+                 class="bg-slate-900 text-white p-5 sm:p-7 rounded-2xl sm:rounded-3xl shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4 border border-rose-500/30">
                 <div class="space-y-1 text-center sm:text-left">
                     <h3 class="font-black text-base sm:text-lg">¿Tenés una medalla para tu mascota?</h3>
-                    <p class="text-xs text-slate-300">Creá tu cuenta de dueño para registrar a tus perros y gatos, activar el Modo Extraviado y grabar tus tags NFC.</p>
+                    <p class="text-xs text-slate-300">Creá tu cuenta de dueño para registrar a tus perros y gatos,
+                        activar el Modo Extraviado y grabar tus tags NFC.</p>
                 </div>
-                <button onclick="openAuthModal()" class="w-full sm:w-auto px-6 py-3.5 btn-lazo-primary font-bold text-xs rounded-xl sm:rounded-2xl transition shadow-md shrink-0 text-center">
+                <button onclick="openAuthModal()"
+                        class="w-full sm:w-auto px-6 py-3.5 btn-lazo-primary font-bold text-xs rounded-xl sm:rounded-2xl transition shadow-md shrink-0 text-center">
                     Acceso para Dueños
                 </button>
             </div>
@@ -454,48 +774,67 @@
         <!-- =============================================================== -->
         <!-- VIEW 3: OWNER ADMIN DASHBOARD (When authenticated) -->
         <!-- =============================================================== -->
-        <div id="view-admin" class="hidden space-y-6">
+        <div id="view-admin" class="hidden max-w-5xl mx-auto space-y-6">
 
             <!-- Owner Header & Multi-Pet Selector -->
-            <div class="bg-white p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl shadow-sm border border-slate-200 flex flex-col gap-3">
+            <div
+                 class="bg-white p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl shadow-sm border border-slate-200 flex flex-col gap-3">
                 <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
                     <div class="flex items-center space-x-2.5 min-w-0">
-                        <div class="w-8 h-8 rounded-xl bg-orange-50 text-lazo-coral flex items-center justify-center text-sm font-bold shrink-0">
+                        <div
+                             class="w-8 h-8 rounded-xl bg-orange-50 text-lazo-coral flex items-center justify-center text-sm font-bold shrink-0">
                             <i class="fa-solid fa-user-shield"></i>
                         </div>
                         <div class="min-w-0 truncate">
-                            <p class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Panel de Dueño</p>
+                            <p class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Panel de Dueño
+                            </p>
                             <p id="header-user-email" class="text-xs font-bold text-slate-800 truncate"></p>
                         </div>
                     </div>
-                    <button onclick="handleSignOut()" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-xs font-semibold transition shrink-0 flex items-center space-x-1" title="Cerrar Sesión">
+                    <button onclick="handleSignOut()"
+                            class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-xs font-semibold transition shrink-0 flex items-center space-x-1"
+                            title="Cerrar Sesión">
                         <i class="fa-solid fa-right-from-bracket"></i>
                         <span class="text-xs">Cerrar Sesión</span>
                     </button>
                 </div>
 
                 <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full">
-                    <select id="pet-selector-dropdown" onchange="onPetSelectChange(event)" class="w-full sm:flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-lazo-coral">
+                    <select id="pet-selector-dropdown" onchange="onPetSelectChange(event)"
+                            class="w-full sm:flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-lazo-coral">
                         <!-- Populated dynamically -->
                     </select>
-                    <button onclick="openAddNewPetModal()" class="w-full sm:w-auto px-3.5 py-2 bg-orange-50 hover:bg-orange-100 text-lazo-coral rounded-xl text-xs font-bold transition flex items-center justify-center space-x-1.5 shrink-0" title="Registrar otra mascota">
+                    <button onclick="openAddNewPetModal()"
+                            class="w-full sm:w-auto px-3.5 py-2 bg-orange-50 hover:bg-orange-100 text-lazo-coral rounded-xl text-xs font-bold transition flex items-center justify-center space-x-1.5 shrink-0"
+                            title="Registrar otra mascota">
                         <i class="fa-solid fa-plus text-xs"></i>
                         <span>Nueva Mascota</span>
                     </button>
+                    <!-- Superadmin link (ONLY visible if logged in as wesbk04@gmail.com) -->
+                    <a id="admin-panel-link" href="admin.html" target="_blank"
+                       class="hidden w-full sm:w-auto px-3.5 py-2 bg-slate-900 hover:bg-black text-white rounded-xl text-xs font-bold transition flex items-center justify-center space-x-1.5 shrink-0 shadow-sm"
+                       title="Panel Exclusivo de Administración General (Solo wesbk04@gmail.com)">
+                        <i class="fa-solid fa-shield-halved text-xs text-amber-400"></i>
+                        <span>Panel Admin</span>
+                    </a>
                 </div>
             </div>
 
             <!-- Empty State when 0 pets registered -->
-            <div id="owner-empty-state" class="hidden bg-white p-6 sm:p-12 rounded-2xl sm:rounded-3xl text-center shadow-sm border border-slate-200 space-y-4 max-w-lg mx-auto">
-                <div class="w-20 h-20 bg-orange-50 text-lazo-coral rounded-3xl flex items-center justify-center text-3xl mx-auto shadow-inner">
+            <div id="owner-empty-state"
+                 class="hidden bg-white p-6 sm:p-12 rounded-2xl sm:rounded-3xl text-center shadow-sm border border-slate-200 space-y-4 max-w-lg mx-auto">
+                <div
+                     class="w-20 h-20 bg-orange-50 text-lazo-coral rounded-3xl flex items-center justify-center text-3xl mx-auto shadow-inner">
                     <i class="fa-solid fa-paw"></i>
                 </div>
                 <h3 class="text-xl font-black text-slate-800">Aún no registraste ninguna mascota</h3>
                 <p class="text-xs text-slate-500 leading-relaxed">
-                    Registrá los datos de tu perro para generar su enlace público, su código QR y programar tu medalla NTAG216.
+                    Registrá los datos de tu perro para generar su enlace público, su código QR y programar tu medalla
+                    NTAG216.
                 </p>
                 <div class="pt-2">
-                    <button onclick="openAddNewPetModal()" class="px-6 py-3 btn-lazo-primary text-white font-bold text-xs rounded-2xl transition shadow-md flex items-center space-x-2 mx-auto">
+                    <button onclick="openAddNewPetModal()"
+                            class="px-6 py-3 btn-lazo-primary text-white font-bold text-xs rounded-2xl transition shadow-md flex items-center space-x-2 mx-auto">
                         <i class="fa-solid fa-plus"></i>
                         <span>Registrar mi Primer Mascota</span>
                     </button>
@@ -505,333 +844,425 @@
             <!-- Main Pet Content Container -->
             <div id="owner-pet-content" class="space-y-6">
 
-            <!-- TAB 1: ACTIVE PET DASHBOARD -->
-            <div id="tab-dashboard" class="space-y-6">
-                <!-- Pet Status Hero Card -->
-                <div class="bg-lazo-gradient rounded-2xl sm:rounded-3xl text-white p-4 sm:p-6 shadow-xl relative overflow-hidden">
-                    <div class="flex flex-col md:flex-row items-center md:items-start space-y-4 md:space-y-0 md:space-x-6 relative z-10">
-                        <div class="relative shrink-0">
-                            <img id="dash-pet-photo" src="" alt="Foto Mascota" class="w-24 h-24 sm:w-32 sm:h-32 rounded-2xl object-cover border-4 border-white/30 shadow-md bg-slate-800">
-                            <span id="dash-status-badge" class="absolute -bottom-2 -right-2 px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-bold uppercase tracking-wider bg-emerald-500 text-white border-2 border-white shadow">SEGURO</span>
-                        </div>
-
-                        <div class="flex-1 w-full text-center md:text-left">
-                            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                                <div>
-                                    <h2 id="dash-pet-name" class="text-2xl sm:text-3xl font-black tracking-tight"></h2>
-                                    <p id="dash-pet-breed" class="text-orange-100 font-medium text-xs mt-0.5"></p>
-                                </div>
-                                <div class="flex flex-col sm:flex-row flex-wrap gap-2 w-full sm:w-auto justify-center">
-                                    <button onclick="switchAdminTab('profile')" class="w-full sm:w-auto bg-white/20 hover:bg-white/30 backdrop-blur-md px-3.5 py-2 rounded-xl text-xs font-semibold transition border border-white/25 flex items-center justify-center">
-                                        <i class="fa-solid fa-pen-to-square mr-1.5"></i> Editar Ficha
-                                    </button>
-                                    <a id="dash-view-public-btn" href="#" target="_blank" onclick="this.href=getPetPublicUrl(activeAdminPet.tagId)" class="w-full sm:w-auto bg-white text-lazo-coral hover:bg-orange-50 px-3.5 py-2 rounded-xl text-xs font-bold transition shadow-sm text-center flex items-center justify-center">
-                                        <i class="fa-solid fa-eye mr-1.5"></i> Ver Ficha Pública
-                                    </a>
-                                    <button onclick="deleteActivePet()" class="w-full sm:w-auto bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition shadow-sm border border-rose-500 flex items-center justify-center space-x-1.5" title="Eliminar esta mascota">
-                                        <i class="fa-solid fa-trash"></i>
-                                        <span>Eliminar</span>
-                                    </button>
-                                </div>
+                <!-- TAB 1: ACTIVE PET DASHBOARD -->
+                <div id="tab-dashboard" class="space-y-6">
+                    <!-- Pet Status Hero Card -->
+                    <div
+                         class="bg-lazo-gradient rounded-2xl sm:rounded-3xl text-white p-4 sm:p-6 shadow-xl relative overflow-hidden">
+                        <div
+                             class="flex flex-col md:flex-row items-center md:items-start space-y-4 md:space-y-0 md:space-x-6 relative z-10">
+                            <div class="relative shrink-0">
+                                <img id="dash-pet-photo" src="" alt="Foto Mascota"
+                                     class="w-24 h-24 sm:w-32 sm:h-32 rounded-2xl object-cover border-4 border-white/30 shadow-md bg-slate-800">
+                                <span id="dash-status-badge"
+                                      class="absolute -bottom-2 -right-2 px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-bold uppercase tracking-wider bg-emerald-500 text-white border-2 border-white shadow">SEGURO</span>
                             </div>
 
-                            <div class="mt-4 flex flex-wrap gap-2 justify-center md:justify-start">
-                                <span class="inline-flex items-center space-x-1.5 bg-black/25 backdrop-blur-md px-3 py-1 rounded-xl text-xs">
-                                    <i class="fa-solid fa-tag text-orange-200"></i>
-                                    <span class="text-orange-200">Tag ID:</span>
-                                    <span id="dash-pet-tag" class="font-mono font-bold text-white tracking-wider"></span>
-                                </span>
+                            <div class="flex-1 w-full text-center md:text-left">
+                                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                                    <div>
+                                        <h2 id="dash-pet-name" class="text-2xl sm:text-3xl font-black tracking-tight">
+                                        </h2>
+                                        <p id="dash-pet-breed" class="text-orange-100 font-medium text-xs mt-0.5"></p>
+                                    </div>
+                                    <div
+                                         class="flex flex-col sm:flex-row flex-wrap gap-2 w-full sm:w-auto justify-center">
+                                        <button onclick="switchAdminTab('profile', true)"
+                                                class="w-full sm:w-auto bg-white/20 hover:bg-white/30 backdrop-blur-md px-3.5 py-2 rounded-xl text-xs font-semibold transition border border-white/25 flex items-center justify-center">
+                                            <i class="fa-solid fa-pen-to-square mr-1.5"></i> Editar Ficha
+                                        </button>
+                                        <a id="dash-view-public-btn" href="#" target="_blank"
+                                           onclick="this.href=getPetPublicUrl(activeAdminPet.tagId)"
+                                           class="w-full sm:w-auto bg-white text-lazo-coral hover:bg-orange-50 px-3.5 py-2 rounded-xl text-xs font-bold transition shadow-sm text-center flex items-center justify-center">
+                                            <i class="fa-solid fa-eye mr-1.5"></i> Ver Ficha Pública
+                                        </a>
+                                        <button onclick="deleteActivePet()"
+                                                class="w-full sm:w-auto bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition shadow-sm border border-rose-500 flex items-center justify-center space-x-1.5"
+                                                title="Eliminar esta mascota">
+                                            <i class="fa-solid fa-trash"></i>
+                                            <span>Eliminar</span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="mt-4 flex flex-wrap gap-2 justify-center md:justify-start">
+                                    <span
+                                          class="inline-flex items-center space-x-1.5 bg-black/25 backdrop-blur-md px-3 py-1 rounded-xl text-xs">
+                                        <i class="fa-solid fa-tag text-orange-200"></i>
+                                        <span class="text-orange-200">Tag ID:</span>
+                                        <span id="dash-pet-tag"
+                                              class="font-mono font-bold text-white tracking-wider"></span>
+                                    </span>
+                                </div>
                             </div>
                         </div>
                     </div>
-                </div>
 
-                <!-- Lost Mode Banner & Action -->
-                <div id="admin-lost-banner" class="bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-3xl p-6 shadow-xl flex flex-col md:flex-row items-center justify-between transition gap-4">
-                    <div class="space-y-1 text-center md:text-left">
-                        <h3 id="admin-banner-title" class="text-xl font-black">Mascota Segura en Casa</h3>
-                        <p id="admin-banner-desc" class="text-xs text-emerald-100 max-w-lg leading-relaxed"></p>
-                    </div>
-                    <button onclick="toggleActivePetLostMode()" class="w-full md:w-auto px-6 py-3.5 bg-white text-emerald-800 hover:bg-emerald-50 font-bold rounded-2xl shadow-lg transition text-xs flex items-center justify-center space-x-2 shrink-0">
-                        <i class="fa-solid fa-power-off"></i>
-                        <span id="admin-lost-btn-text">Activar Modo Extraviado</span>
-                    </button>
-                </div>
-
-                <!-- Public Tag Link -->
-                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
-                    <h3 class="font-bold text-sm text-slate-800 mb-1">Enlace Público de la Medalla de esta Mascota</h3>
-                    <p class="text-xs text-slate-500 mb-3">Este es el enlace que se graba en el chip NFC o se imprime en el código QR:</p>
-                    <div class="flex items-center space-x-2">
-                        <input type="text" id="admin-pet-public-url" readonly class="flex-1 px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-xs text-slate-700">
-                        <button onclick="copyText('admin-pet-public-url')" class="px-4 py-2.5 btn-lazo-primary text-white rounded-xl text-xs font-semibold transition shrink-0">
-                            <i class="fa-regular fa-copy mr-1"></i> Copiar
+                    <!-- Lost Mode Banner & Action -->
+                    <div id="admin-lost-banner"
+                         class="bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-3xl p-6 shadow-xl flex flex-col md:flex-row items-center justify-between transition gap-4">
+                        <div class="space-y-1 text-center md:text-left">
+                            <h3 id="admin-banner-title" class="text-xl font-black">Mascota Segura en Casa</h3>
+                            <p id="admin-banner-desc" class="text-xs text-emerald-100 max-w-lg leading-relaxed"></p>
+                        </div>
+                        <button onclick="toggleActivePetLostMode()"
+                                class="w-full md:w-auto px-6 py-3.5 bg-white text-emerald-800 hover:bg-emerald-50 font-bold rounded-2xl shadow-lg transition text-xs flex items-center justify-center space-x-2 shrink-0">
+                            <i class="fa-solid fa-power-off"></i>
+                            <span id="admin-lost-btn-text">Activar Modo Extraviado</span>
                         </button>
                     </div>
-                </div>
 
-                <!-- Recent Scan History -->
-                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
-                    <h3 class="font-bold text-slate-800 text-sm mb-4 flex items-center">
-                        <i class="fa-solid fa-clock-rotate-left text-lazo-coral mr-2"></i> Historial de Escaneos y Ubicaciones GPS
-                    </h3>
-                    <div id="scan-history-list" class="space-y-2.5 max-h-64 overflow-y-auto"></div>
-                </div>
-            </div>
-
-            <!-- TAB 2: PROFILE & CONTACTS EDITOR -->
-            <div id="tab-profile" class="hidden space-y-6">
-                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
-                    <div class="border-b border-slate-100 pb-4 mb-6">
-                        <h3 class="text-lg font-bold text-slate-800">Ficha de la Mascota</h3>
-                        <p class="text-xs text-slate-500 mt-0.5">Editá los datos que se mostrarán al escanear este collar.</p>
+                    <!-- Public Tag Link -->
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                        <h3 class="font-bold text-sm text-slate-800 mb-1">Enlace Público de la Medalla de esta Mascota
+                        </h3>
+                        <p class="text-xs text-slate-500 mb-3">Este es el enlace que se graba en el chip NFC o se
+                            imprime en el código QR:</p>
+                        <div class="flex items-center space-x-2">
+                            <input type="text" id="admin-pet-public-url" readonly
+                                   class="flex-1 px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-xs text-slate-700">
+                            <button onclick="copyText('admin-pet-public-url')"
+                                    class="px-4 py-2.5 btn-lazo-primary text-white rounded-xl text-xs font-semibold transition shrink-0">
+                                <i class="fa-regular fa-copy mr-1"></i> Copiar
+                            </button>
+                        </div>
                     </div>
 
-                    <form onsubmit="savePetProfile(event)" class="space-y-5">
-                        <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
-                            <label class="block text-xs font-bold text-slate-700 uppercase">Foto</label>
-                            <div class="flex flex-col sm:flex-row items-center gap-4">
-                                <img id="form-pet-photo-preview" src="" alt="Vista previa" class="w-20 h-20 rounded-2xl object-cover border-2 border-orange-200 bg-slate-200 shadow-sm shrink-0">
-                                <div class="flex-1 w-full space-y-2">
-                                    <input type="file" id="form-pet-photo-file" accept="image/*" class="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-orange-50 file:text-lazo-coral hover:file:bg-orange-100">
-                                    <input type="url" id="form-pet-photo-url" placeholder="O ingresar URL de imagen" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-lazo-coral focus:outline-none">
-                                </div>
-                            </div>
+                    <!-- Recent Scan History -->
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                        <h3 class="font-bold text-slate-800 text-sm mb-4 flex items-center">
+                            <i class="fa-solid fa-clock-rotate-left text-lazo-coral mr-2"></i> Historial de Escaneos y
+                            Ubicaciones GPS
+                        </h3>
+                        <div id="scan-history-list" class="space-y-2.5 max-h-64 overflow-y-auto"></div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: PROFILE & CONTACTS EDITOR -->
+                <div id="tab-profile" class="hidden space-y-6">
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                        <div class="border-b border-slate-100 pb-4 mb-6">
+                            <h3 class="text-lg font-bold text-slate-800">Ficha de la Mascota</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">Editá los datos que se mostrarán al escanear este
+                                collar.</p>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-                            <div>
-                                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nombre</label>
-                                <input type="text" id="form-pet-name" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-lazo-coral focus:outline-none">
+                        <form onsubmit="savePetProfile(event)" class="space-y-5">
+                            <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
+                                <label class="block text-xs font-bold text-slate-700 uppercase">Foto</label>
+                                <div class="flex flex-col sm:flex-row items-center gap-4">
+                                    <img id="form-pet-photo-preview" src="" alt="Vista previa"
+                                         class="w-20 h-20 rounded-2xl object-cover border-2 border-orange-200 bg-slate-200 shadow-sm shrink-0">
+                                    <div class="flex-1 w-full space-y-2">
+                                        <input type="file" id="form-pet-photo-file" accept="image/*"
+                                               class="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-orange-50 file:text-lazo-coral hover:file:bg-orange-100">
+                                        <input type="url" id="form-pet-photo-url" placeholder="O ingresar URL de imagen"
+                                               class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-lazo-coral focus:outline-none">
+                                    </div>
+                                </div>
                             </div>
-                            <div>
-                                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Raza</label>
-                                <input type="text" id="form-pet-breed" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-lazo-coral focus:outline-none">
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nombre</label>
+                                    <input type="text" id="form-pet-name" required
+                                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-lazo-coral focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Raza</label>
+                                    <input type="text" id="form-pet-breed" required
+                                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-lazo-coral focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Edad</label>
+                                    <input type="text" id="form-pet-age" placeholder="ej. 3 años" required
+                                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-lazo-coral focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Sexo</label>
+                                    <select id="form-pet-gender"
+                                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-lazo-coral focus:outline-none bg-white">
+                                        <option value="Macho">Macho</option>
+                                        <option value="Hembra">Hembra</option>
+                                    </select>
+                                </div>
                             </div>
-                            <div>
-                                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Edad</label>
-                                <input type="text" id="form-pet-age" placeholder="ej. 3 años" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-lazo-coral focus:outline-none">
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Identificador
+                                        de Tag (Código Único)</label>
+                                    <input type="text" id="form-pet-tag" required
+                                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-mono text-sm uppercase focus:ring-2 focus:ring-lazo-coral focus:outline-none">
+                                    <p class="text-[10px] text-slate-400 mt-1">Este código identifica exclusivamente a
+                                        este perro en la URL.</p>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Microchip
+                                        Veterinario Subcutáneo (15 dígitos)</label>
+                                    <input type="text" id="form-vet-chip" placeholder="ej. 981098123456789"
+                                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-mono text-sm focus:ring-2 focus:ring-lazo-coral focus:outline-none">
+                                    <p class="text-[10px] text-slate-400 mt-1">Número del chip inyectado por el
+                                        veterinario.</p>
+                                </div>
                             </div>
-                            <div>
-                                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Sexo</label>
-                                <select id="form-pet-gender" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-lazo-coral focus:outline-none bg-white">
-                                    <option value="Macho">Macho</option>
-                                    <option value="Hembra">Hembra</option>
-                                </select>
+
+                            <div class="border-t border-slate-100 pt-4 space-y-4">
+                                <h4 class="font-bold text-sm text-slate-800">Contactos de Emergencia</h4>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                                    <div>
+                                        <label
+                                               class="block text-xs font-bold text-slate-700 uppercase mb-1">Dueño/a</label>
+                                        <input type="text" id="form-pet-owner" required
+                                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-lazo-coral focus:outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Teléfono
+                                            Principal</label>
+                                        <input type="tel" id="form-pet-phone" required placeholder="+54 9 11 1234-5678"
+                                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-lazo-coral focus:outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">WhatsApp
+                                            (con código de país sin +)</label>
+                                        <input type="text" id="form-pet-whatsapp" placeholder="5491112345678"
+                                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-lazo-coral focus:outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Teléfono
+                                            Alternativo</label>
+                                        <input type="tel" id="form-pet-phone2" placeholder="Opcional"
+                                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-lazo-coral focus:outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Ciudad /
+                                            Barrio</label>
+                                        <input type="text" id="form-pet-city" placeholder="ej. Palermo, Buenos Aires"
+                                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-lazo-coral focus:outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Veterinaria
+                                            de Cabecera</label>
+                                        <input type="text" id="form-pet-clinic" placeholder="Nombre y teléfono"
+                                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-lazo-coral focus:outline-none">
+                                    </div>
+                                </div>
                             </div>
+
+                            <div class="border-t border-slate-100 pt-4 space-y-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Notas Médicas &
+                                        Alergias</label>
+                                    <textarea id="form-pet-medical" rows="2"
+                                              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-lazo-coral focus:outline-none"></textarea>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Aviso de
+                                        Recompensa (Visible si está perdido)</label>
+                                    <input type="text" id="form-pet-reward"
+                                           placeholder="ej. Recompensa por devolución segura"
+                                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-lazo-coral focus:outline-none">
+                                </div>
+                            </div>
+
+                            <div
+                                 class="flex flex-wrap items-center justify-between gap-3 pt-5 pb-6 mb-8 border-t border-slate-100">
+                                <div class="flex items-center space-x-2">
+                                    <button type="button" id="form-delete-pet-btn" onclick="deleteActivePet()"
+                                            class="px-4 py-2.5 text-rose-600 hover:bg-rose-50 rounded-xl text-xs font-bold transition">
+                                        <i class="fa-solid fa-trash mr-1"></i> Eliminar esta Mascota
+                                    </button>
+                                    <button type="button" onclick="switchAdminTab('dashboard', true)"
+                                            class="px-4 py-2.5 text-slate-500 hover:text-slate-700 text-xs font-semibold rounded-xl hover:bg-slate-100 transition">
+                                        Cancelar
+                                    </button>
+                                </div>
+                                <button type="submit"
+                                        class="px-6 py-3 btn-lazo-primary text-white rounded-xl font-bold text-sm shadow-md transition flex items-center space-x-2">
+                                    <i class="fa-solid fa-floppy-disk"></i>
+                                    <span>Guardar Mascota</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- TAB 3: NFC TOOLS -->
+                <div id="tab-nfc" class="hidden space-y-6">
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-6">
+                        <div
+                             class="border-b border-slate-100 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-800">Programador de Medalla NFC</h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Grabá el enlace de emergencia directamente en
+                                    la medalla del collar.</p>
+                            </div>
+                            <div id="nfc-support-pill"></div>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-xs font-bold text-slate-700 uppercase">URL a grabar en el chip
+                                    NTAG216:</label>
+                                <button onclick="copyText('nfc-target-url')"
+                                        class="text-lazo-coral hover:text-lazo-magenta text-xs font-bold flex items-center space-x-1">
+                                    <i class="fa-regular fa-copy"></i>
+                                    <span>Copiar Enlace</span>
+                                </button>
+                            </div>
+                            <input type="text" id="nfc-target-url" readonly
+                                   class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-xs text-slate-700 select-all">
+                            <p class="text-[11px] text-slate-500 mt-1">Este es el enlace que se graba en el chip. Cuando
+                                alguien acerque su celular al collar de tu perro, el teléfono abrirá su ficha
+                                automáticamente.</p>
                         </div>
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                            <div>
-                                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Identificador de Tag (Código Único)</label>
-                                <input type="text" id="form-pet-tag" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-mono text-sm uppercase focus:ring-2 focus:ring-lazo-coral focus:outline-none">
-                                <p class="text-[10px] text-slate-400 mt-1">Este código identifica exclusivamente a este perro en la URL.</p>
-                            </div>
-                            <div>
-                                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Microchip Veterinario Subcutáneo (15 dígitos)</label>
-                                <input type="text" id="form-vet-chip" placeholder="ej. 981098123456789" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-mono text-sm focus:ring-2 focus:ring-lazo-coral focus:outline-none">
-                                <p class="text-[10px] text-slate-400 mt-1">Número del chip inyectado por el veterinario.</p>
-                            </div>
-                        </div>
-
-                        <div class="border-t border-slate-100 pt-4 space-y-4">
-                            <h4 class="font-bold text-sm text-slate-800">Contactos de Emergencia</h4>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Dueño/a</label>
-                                    <input type="text" id="form-pet-owner" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-lazo-coral focus:outline-none">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Teléfono Principal</label>
-                                    <input type="tel" id="form-pet-phone" required placeholder="+54 9 11 1234-5678" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-lazo-coral focus:outline-none">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">WhatsApp (con código de país sin +)</label>
-                                    <input type="text" id="form-pet-whatsapp" placeholder="5491112345678" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-lazo-coral focus:outline-none">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Teléfono Alternativo</label>
-                                    <input type="tel" id="form-pet-phone2" placeholder="Opcional" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-lazo-coral focus:outline-none">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Ciudad / Barrio</label>
-                                    <input type="text" id="form-pet-city" placeholder="ej. Palermo, Buenos Aires" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-lazo-coral focus:outline-none">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Veterinaria de Cabecera</label>
-                                    <input type="text" id="form-pet-clinic" placeholder="Nombre y teléfono" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-lazo-coral focus:outline-none">
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="border-t border-slate-100 pt-4 space-y-4">
-                            <div>
-                                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Notas Médicas & Alergias</label>
-                                <textarea id="form-pet-medical" rows="2" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-lazo-coral focus:outline-none"></textarea>
-                            </div>
-                            <div>
-                                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Aviso de Recompensa (Visible si está perdido)</label>
-                                <input type="text" id="form-pet-reward" placeholder="ej. Recompensa por devolución segura" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-lazo-coral focus:outline-none">
-                            </div>
-                        </div>
-
-                        <div class="flex flex-wrap items-center justify-between gap-3 pt-5 pb-6 mb-8 border-t border-slate-100">
-                            <div class="flex items-center space-x-2">
-                                <button type="button" id="form-delete-pet-btn" onclick="deleteActivePet()" class="px-4 py-2.5 text-rose-600 hover:bg-rose-50 rounded-xl text-xs font-bold transition">
-                                    <i class="fa-solid fa-trash mr-1"></i> Eliminar esta Mascota
-                                </button>
-                                <button type="button" onclick="switchAdminTab('dashboard')" class="px-4 py-2.5 text-slate-500 hover:text-slate-700 text-xs font-semibold rounded-xl hover:bg-slate-100 transition">
-                                    Cancelar
-                                </button>
-                            </div>
-                            <button type="submit" class="px-6 py-3 btn-lazo-primary text-white rounded-xl font-bold text-sm shadow-md transition flex items-center space-x-2">
-                                <i class="fa-solid fa-floppy-disk"></i>
-                                <span>Guardar Mascota</span>
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-
-            <!-- TAB 3: NFC TOOLS -->
-            <div id="tab-nfc" class="hidden space-y-6">
-                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-6">
-                    <div class="border-b border-slate-100 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div>
-                            <h3 class="text-lg font-bold text-slate-800">Programador de Medalla NFC</h3>
-                            <p class="text-xs text-slate-500 mt-0.5">Grabá el enlace de emergencia directamente en la medalla del collar.</p>
-                        </div>
-                        <div id="nfc-support-pill"></div>
-                    </div>
-
-                    <div>
-                        <div class="flex items-center justify-between mb-1">
-                            <label class="block text-xs font-bold text-slate-700 uppercase">URL a grabar en el chip NTAG216:</label>
-                            <button onclick="copyText('nfc-target-url')" class="text-lazo-coral hover:text-lazo-magenta text-xs font-bold flex items-center space-x-1">
-                                <i class="fa-regular fa-copy"></i>
-                                <span>Copiar Enlace</span>
-                            </button>
-                        </div>
-                        <input type="text" id="nfc-target-url" readonly class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-xs text-slate-700 select-all">
-                        <p class="text-[11px] text-slate-500 mt-1">Este es el enlace que se graba en el chip. Cuando alguien acerque su celular al collar de tu perro, el teléfono abrirá su ficha automáticamente.</p>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                        <!-- Option A: Android Chrome Web NFC -->
-                        <div class="p-4 bg-emerald-50/70 border border-emerald-200 rounded-2xl space-y-3">
-                            <div class="flex items-center space-x-2">
-                                <div class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm font-bold">
-                                    <i class="fa-brands fa-android"></i>
-                                </div>
-                                <div>
-                                    <h4 class="font-bold text-xs text-slate-800">Opción 1: Celular Android</h4>
-                                    <p class="text-[10px] text-slate-500">Grabación directa desde Chrome</p>
-                                </div>
-                            </div>
-                            <p class="text-xs text-slate-600 leading-relaxed">
-                                Si tenés un teléfono Android con NFC activado, podés grabar el chip directamente desde esta página.
-                            </p>
-                            <button onclick="writeActivePetToNfc()" class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs shadow-sm transition flex items-center justify-center space-x-2">
-                                <i class="fa-solid fa-microchip"></i>
-                                <span>Grabar con 1 Toque (Android)</span>
-                            </button>
-                        </div>
-
-                        <!-- Option B: iPhone / iOS -->
-                        <div class="p-4 bg-orange-50/70 border border-orange-200 rounded-2xl space-y-3">
-                            <div class="flex items-center space-x-2">
-                                <div class="w-8 h-8 rounded-xl bg-orange-100 text-lazo-coral flex items-center justify-center text-sm font-bold">
-                                    <i class="fa-brands fa-apple"></i>
-                                </div>
-                                <div>
-                                    <h4 class="font-bold text-xs text-slate-800">Opción 2: iPhone (iOS)</h4>
-                                    <p class="text-[10px] text-slate-500">Con App Gratuita "NFC Tools"</p>
-                                </div>
-                            </div>
-                            <p class="text-xs text-slate-600 leading-relaxed">
-                                Apple bloquea la escritura NFC en navegadores web. Para grabarlo desde un iPhone, se usa la app gratuita <strong>NFC Tools</strong> (1 sola vez).
-                            </p>
-                            <button onclick="openNfcTroubleshootModal()" class="w-full py-2.5 px-4 btn-lazo-primary text-white rounded-xl font-bold text-xs shadow-sm transition flex items-center justify-center space-x-2">
-                                <i class="fa-solid fa-book-open"></i>
-                                <span>Ver Paso a Paso para iPhone</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div id="nfc-writer-status" class="hidden"></div>
-
-                    <!-- Tag Security & Reformat Section (Demo / Factory Reset) -->
-                    <div class="mt-6 pt-6 border-t border-slate-100 space-y-4">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <h4 class="font-bold text-sm text-slate-800 flex items-center">
-                                    <i class="fa-solid fa-shield-halved text-emerald-600 mr-2"></i> Seguridad y Código Secreto (PIN)
-                                </h4>
-                                <p class="text-xs text-slate-500 mt-0.5">Control de activación para venta en tiendas o reuso de medallas demo.</p>
-                            </div>
-                            <span id="nfc-tag-status-badge" class="px-2.5 py-1 text-xs font-bold rounded-full bg-emerald-100 text-emerald-800">
-                                <i class="fa-solid fa-circle-check mr-1"></i> Vinculado
-                            </span>
-                        </div>
-
-                        <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
-                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                <div>
-                                    <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">Código Secreto de Activación (PIN):</span>
-                                    <div class="flex items-center space-x-2 mt-1">
-                                        <span id="nfc-tag-pin-display" class="font-mono text-base font-black text-slate-800 bg-white px-3 py-1 rounded-xl border border-slate-300">Cargando...</span>
-                                        <button type="button" onclick="copyTagPin()" class="text-xs font-semibold text-lazo-coral hover:underline px-2 py-1">Copiar PIN</button>
-                                    </div>
-                                    <p class="text-[10px] text-slate-400 mt-1">Este es el código que se imprime dentro de la caja para que solo el comprador pueda activar el collar.</p>
-                                </div>
-
-                                <div class="shrink-0">
-                                    <button type="button" onclick="handleReformatActiveTag()" class="w-full sm:w-auto px-4 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl font-bold text-xs transition flex items-center justify-center space-x-2 shadow-sm">
-                                        <i class="fa-solid fa-arrow-rotate-left"></i>
-                                        <span>Reformatear Medalla Demo</span>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- TAB 4: QR CODE -->
-            <div id="tab-qr" class="hidden space-y-6">
-                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-6">
-                    <div class="border-b border-slate-100 pb-4">
-                        <h3 class="text-lg font-bold text-slate-800">Código QR para la Placa del Collar</h3>
-                        <p class="text-xs text-slate-500 mt-0.5">Imprimí o mandá a grabar este código QR en la parte trasera de la medalla.</p>
-                    </div>
-
-                    <div class="flex flex-col md:flex-row items-center gap-8 bg-slate-50 p-6 rounded-2xl border border-slate-200">
-                        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-col items-center">
-                            <div id="qrcode-canvas" class="flex items-center justify-center"></div>
-                            <span class="text-[10px] text-slate-400 font-medium mt-2">Escanear para probar</span>
-                        </div>
-
-                        <div class="flex-1 space-y-4 w-full">
-                            <div>
-                                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">URL Pública</label>
+                            <!-- Option A: Android Chrome Web NFC -->
+                            <div class="p-4 bg-emerald-50/70 border border-emerald-200 rounded-2xl space-y-3">
                                 <div class="flex items-center space-x-2">
-                                    <input type="text" id="qr-share-url" readonly class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 font-mono text-xs text-slate-700">
-                                    <button onclick="copyText('qr-share-url')" class="px-3.5 py-2 btn-lazo-primary text-white text-xs font-semibold rounded-xl transition shrink-0">
-                                        <i class="fa-regular fa-copy"></i>
-                                    </button>
+                                    <div
+                                         class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm font-bold">
+                                        <i class="fa-brands fa-android"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-bold text-xs text-slate-800">Opción 1: Celular Android</h4>
+                                        <p class="text-[10px] text-slate-500">Grabación directa desde Chrome</p>
+                                    </div>
                                 </div>
+                                <p class="text-xs text-slate-600 leading-relaxed">
+                                    Si tenés un teléfono Android con NFC activado, podés grabar el chip directamente
+                                    desde esta página.
+                                </p>
+                                <button onclick="writeActivePetToNfc()"
+                                        class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs shadow-sm transition flex items-center justify-center space-x-2">
+                                    <i class="fa-solid fa-microchip"></i>
+                                    <span>Grabar con 1 Toque (Android)</span>
+                                </button>
                             </div>
 
-                            <button onclick="window.print()" class="px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-bold rounded-xl transition flex items-center space-x-1.5 shadow-sm">
-                                <i class="fa-solid fa-print text-lazo-coral"></i>
-                                <span>Imprimir Tarjeta de Respaldo</span>
-                            </button>
+                            <!-- Option B: iPhone / iOS -->
+                            <div class="p-4 bg-orange-50/70 border border-orange-200 rounded-2xl space-y-3">
+                                <div class="flex items-center space-x-2">
+                                    <div
+                                         class="w-8 h-8 rounded-xl bg-orange-100 text-lazo-coral flex items-center justify-center text-sm font-bold">
+                                        <i class="fa-brands fa-apple"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-bold text-xs text-slate-800">Opción 2: iPhone (iOS)</h4>
+                                        <p class="text-[10px] text-slate-500">Con App Gratuita "NFC Tools"</p>
+                                    </div>
+                                </div>
+                                <p class="text-xs text-slate-600 leading-relaxed">
+                                    Apple bloquea la escritura NFC en navegadores web. Para grabarlo desde un iPhone, se
+                                    usa la app gratuita <strong>NFC Tools</strong> (1 sola vez).
+                                </p>
+                                <button onclick="openNfcTroubleshootModal()"
+                                        class="w-full py-2.5 px-4 btn-lazo-primary text-white rounded-xl font-bold text-xs shadow-sm transition flex items-center justify-center space-x-2">
+                                    <i class="fa-solid fa-book-open"></i>
+                                    <span>Ver Paso a Paso para iPhone</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="nfc-writer-status" class="hidden"></div>
+
+                        <!-- Tag Security & Reformat Section (Demo / Factory Reset) -->
+                        <div class="mt-6 pt-6 border-t border-slate-100 space-y-4">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <h4 class="font-bold text-sm text-slate-800 flex items-center">
+                                        <i class="fa-solid fa-shield-halved text-emerald-600 mr-2"></i> Seguridad y
+                                        Código Secreto (PIN)
+                                    </h4>
+                                    <p class="text-xs text-slate-500 mt-0.5">Control de activación para venta en tiendas
+                                        o reuso de medallas demo.</p>
+                                </div>
+                                <span id="nfc-tag-status-badge"
+                                      class="px-2.5 py-1 text-xs font-bold rounded-full bg-emerald-100 text-emerald-800">
+                                    <i class="fa-solid fa-circle-check mr-1"></i> Vinculado
+                                </span>
+                            </div>
+
+                            <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                    <div>
+                                        <span
+                                              class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">Código
+                                            Secreto de Activación (PIN):</span>
+                                        <div class="flex items-center space-x-2 mt-1">
+                                            <span id="nfc-tag-pin-display"
+                                                  class="font-mono text-base font-black text-slate-800 bg-white px-3 py-1 rounded-xl border border-slate-300">Cargando...</span>
+                                            <button type="button" onclick="copyTagPin()"
+                                                    class="text-xs font-semibold text-lazo-coral hover:underline px-2 py-1">Copiar
+                                                PIN</button>
+                                        </div>
+                                        <p class="text-[10px] text-slate-400 mt-1">Este es el código que se imprime
+                                            dentro de la caja para que solo el comprador pueda activar el collar.</p>
+                                    </div>
+
+                                    <div class="shrink-0 flex flex-col sm:flex-row gap-2">
+                                        <button type="button" onclick="handleCreateVirginTag()"
+                                                class="w-full sm:w-auto px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl font-bold text-xs transition flex items-center justify-center space-x-2 shadow-sm"
+                                                title="Crea un nuevo Tag ID y PIN para una nueva medalla en venta">
+                                            <i class="fa-solid fa-plus"></i>
+                                            <span>Crear Nueva Medalla en Blanco</span>
+                                        </button>
+                                        <button type="button" onclick="handleReformatActiveTag()"
+                                                class="w-full sm:w-auto px-4 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl font-bold text-xs transition flex items-center justify-center space-x-2 shadow-sm">
+                                            <i class="fa-solid fa-arrow-rotate-left"></i>
+                                            <span>Reformatear Medalla Demo</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
-            <!-- Bottom safe spacing so nothing is covered by nav bar -->
-            <div class="h-16 w-full"></div>
+
+                <!-- TAB 4: QR CODE -->
+                <div id="tab-qr" class="hidden space-y-6">
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-6">
+                        <div class="border-b border-slate-100 pb-4">
+                            <h3 class="text-lg font-bold text-slate-800">Código QR para la Placa del Collar</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">Imprimí o mandá a grabar este código QR en la parte
+                                trasera de la medalla.</p>
+                        </div>
+
+                        <div
+                             class="flex flex-col md:flex-row items-center gap-8 bg-slate-50 p-6 rounded-2xl border border-slate-200">
+                            <div
+                                 class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-col items-center">
+                                <div id="qrcode-canvas" class="flex items-center justify-center"></div>
+                                <span class="text-[10px] text-slate-400 font-medium mt-2">Escanear para probar</span>
+                            </div>
+
+                            <div class="flex-1 space-y-4 w-full">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">URL
+                                        Pública</label>
+                                    <div class="flex items-center space-x-2">
+                                        <input type="text" id="qr-share-url" readonly
+                                               class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 font-mono text-xs text-slate-700">
+                                        <button onclick="copyText('qr-share-url')"
+                                                class="px-3.5 py-2 btn-lazo-primary text-white text-xs font-semibold rounded-xl transition shrink-0">
+                                            <i class="fa-regular fa-copy"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <button onclick="window.print()"
+                                        class="px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-bold rounded-xl transition flex items-center space-x-1.5 shadow-sm">
+                                    <i class="fa-solid fa-print text-lazo-coral"></i>
+                                    <span>Imprimir Tarjeta de Respaldo</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bottom safe spacing so nothing is covered by nav bar -->
+                <div class="h-16 w-full"></div>
             </div> <!-- End of #owner-pet-content -->
         </div>
 
@@ -840,19 +1271,23 @@
     <!-- Bottom Navigation Bar (Glassmorphic) -->
     <nav id="bottom-nav" class="glassmorphic-bottom fixed bottom-0 left-0 right-0 z-30 no-print">
         <div class="max-w-md mx-auto flex justify-around py-2">
-            <button onclick="handleBottomNavClick('dashboard')" id="nav-btn-dashboard" class="flex flex-col items-center py-1 px-3 text-lazo-coral transition">
+            <button onclick="handleBottomNavClick('dashboard')" id="nav-btn-dashboard"
+                    class="flex flex-col items-center py-1 px-3 text-lazo-coral transition">
                 <i class="fa-solid fa-house-chimney text-base"></i>
                 <span class="text-[10px] font-semibold mt-1">Inicio</span>
             </button>
-            <button onclick="handleBottomNavClick('profile')" id="nav-btn-profile" class="flex flex-col items-center py-1 px-3 text-slate-400 hover:text-slate-600 transition">
+            <button onclick="handleBottomNavClick('profile')" id="nav-btn-profile"
+                    class="flex flex-col items-center py-1 px-3 text-slate-400 hover:text-slate-600 transition">
                 <i class="fa-solid fa-dog text-base"></i>
                 <span class="text-[10px] font-medium mt-1">Ficha</span>
             </button>
-            <button onclick="handleBottomNavClick('nfc')" id="nav-btn-nfc" class="flex flex-col items-center py-1 px-3 text-slate-400 hover:text-slate-600 transition">
+            <button onclick="handleBottomNavClick('nfc')" id="nav-btn-nfc"
+                    class="flex flex-col items-center py-1 px-3 text-slate-400 hover:text-slate-600 transition">
                 <i class="fa-solid fa-microchip text-base"></i>
                 <span class="text-[10px] font-medium mt-1">NFC</span>
             </button>
-            <button onclick="handleBottomNavClick('qr')" id="nav-btn-qr" class="flex flex-col items-center py-1 px-3 text-slate-400 hover:text-slate-600 transition">
+            <button onclick="handleBottomNavClick('qr')" id="nav-btn-qr"
+                    class="flex flex-col items-center py-1 px-3 text-slate-400 hover:text-slate-600 transition">
                 <i class="fa-solid fa-qrcode text-base"></i>
                 <span class="text-[10px] font-medium mt-1">QR</span>
             </button>
@@ -860,19 +1295,24 @@
     </nav>
 
     <!-- FEATURE INFO MODAL (Shown when visitor taps Ficha/NFC/QR before logging in) -->
-    <div id="feature-info-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 space-y-4 text-center animate-in fade-in zoom-in duration-200">
-            <div id="feature-info-icon" class="w-16 h-16 rounded-3xl mx-auto flex items-center justify-center text-3xl shadow-sm"></div>
+    <div id="feature-info-modal"
+         class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div
+             class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 space-y-4 text-center animate-in fade-in zoom-in duration-200">
+            <div id="feature-info-icon"
+                 class="w-16 h-16 rounded-3xl mx-auto flex items-center justify-center text-3xl shadow-sm"></div>
             <div>
                 <h3 id="feature-info-title" class="text-lg font-black text-slate-800"></h3>
                 <p id="feature-info-desc" class="text-xs text-slate-600 mt-2 leading-relaxed"></p>
             </div>
             <div class="pt-2 space-y-2">
-                <button onclick="closeFeatureInfoModal(); openAuthModal();" class="w-full py-3 btn-lazo-primary text-white rounded-xl font-bold text-xs shadow-md transition flex items-center justify-center space-x-1.5">
+                <button onclick="closeFeatureInfoModal(); openAuthModal();"
+                        class="w-full py-3 btn-lazo-primary text-white rounded-xl font-bold text-xs shadow-md transition flex items-center justify-center space-x-1.5">
                     <i class="fa-solid fa-user-circle"></i>
                     <span>Iniciar Sesión / Registrarse</span>
                 </button>
-                <button onclick="closeFeatureInfoModal()" class="w-full py-2 text-slate-400 hover:text-slate-600 text-xs font-semibold">
+                <button onclick="closeFeatureInfoModal()"
+                        class="w-full py-2 text-slate-400 hover:text-slate-600 text-xs font-semibold">
                     Cerrar
                 </button>
             </div>
@@ -880,30 +1320,39 @@
     </div>
 
     <!-- AUTHENTICATION MODAL -->
-    <div id="auth-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div id="auth-modal"
+         class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
         <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div class="flex space-x-4">
-                    <button id="auth-tab-login" onclick="switchAuthTab('login')" class="py-2 font-bold text-xs border-b-2 border-lazo-coral text-lazo-coral">Iniciar Sesión</button>
-                    <button id="auth-tab-signup" onclick="switchAuthTab('signup')" class="py-2 font-medium text-xs text-slate-400">Registrarse</button>
+                    <button id="auth-tab-login" onclick="switchAuthTab('login')"
+                            class="py-2 font-bold text-xs border-b-2 border-lazo-coral text-lazo-coral">Iniciar
+                        Sesión</button>
+                    <button id="auth-tab-signup" onclick="switchAuthTab('signup')"
+                            class="py-2 font-medium text-xs text-slate-400">Registrarse</button>
                 </div>
-                <button onclick="closeAuthModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+                <button onclick="closeAuthModal()" class="text-slate-400 hover:text-slate-600"><i
+                       class="fa-solid fa-xmark"></i></button>
             </div>
 
             <form id="auth-form" data-mode="login" onsubmit="handleAuthSubmit(event)" class="space-y-3.5">
                 <div id="auth-signup-fields" class="hidden space-y-1">
                     <label class="block text-[11px] font-bold text-slate-600 uppercase">Tu Nombre Completo</label>
-                    <input type="text" id="auth-name" placeholder="Carlos Bastien" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-lazo-coral focus:outline-none">
+                    <input type="text" id="auth-name" placeholder="Carlos Bastien"
+                           class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-lazo-coral focus:outline-none">
                 </div>
                 <div class="space-y-1">
                     <label class="block text-[11px] font-bold text-slate-600 uppercase">Correo Electrónico</label>
-                    <input type="email" id="auth-email" required placeholder="tu@email.com" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-lazo-coral focus:outline-none">
+                    <input type="email" id="auth-email" required placeholder="tu@email.com"
+                           class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-lazo-coral focus:outline-none">
                 </div>
                 <div class="space-y-1">
                     <label class="block text-[11px] font-bold text-slate-600 uppercase">Contraseña</label>
-                    <input type="password" id="auth-password" required placeholder="••••••••" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-lazo-coral focus:outline-none">
+                    <input type="password" id="auth-password" required placeholder="••••••••"
+                           class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-lazo-coral focus:outline-none">
                 </div>
-                <button type="submit" class="w-full py-3 btn-lazo-primary text-white rounded-xl font-bold text-xs shadow-md transition mt-2">
+                <button type="submit"
+                        class="w-full py-3 btn-lazo-primary text-white rounded-xl font-bold text-xs shadow-md transition mt-2">
                     <span id="auth-submit-btn-text">Ingresar a mi Cuenta</span>
                 </button>
             </form>
@@ -911,14 +1360,17 @@
     </div>
 
     <!-- NFC HARDWARE TROUBLESHOOT MODAL -->
-    <div id="nfc-help-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 space-y-5 max-h-[90vh] overflow-y-auto">
+    <div id="nfc-help-modal"
+         class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div
+             class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 space-y-5 max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div class="flex items-center space-x-2">
                     <i class="fa-solid fa-microchip text-lazo-coral text-lg"></i>
                     <h3 class="font-black text-slate-800 text-base">¿Por qué no detecta mi chip?</h3>
                 </div>
-                <button onclick="closeNfcTroubleshootModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+                <button onclick="closeNfcTroubleshootModal()" class="text-slate-400 hover:text-slate-600"><i
+                       class="fa-solid fa-xmark"></i></button>
             </div>
 
             <div class="space-y-4 text-xs text-slate-600">
@@ -928,10 +1380,14 @@
                         <i class="fa-solid fa-syringe mr-1.5"></i> 1. ¿Es el microchip inyectado por el veterinario?
                     </h4>
                     <p class="leading-relaxed text-slate-700">
-                        <strong>Los smartphones NO pueden escanear el chip subcutáneo bajo la piel.</strong> Los microchips veterinarios operan en <strong>134.2 kHz (Baja Frecuencia LF)</strong>, mientras que los celulares solo tienen antenas NFC de <strong>13.56 MHz (Alta Frecuencia HF)</strong>. Son frecuencias físicamente incompatibles.
+                        <strong>Los smartphones NO pueden escanear el chip subcutáneo bajo la piel.</strong> Los
+                        microchips veterinarios operan en <strong>134.2 kHz (Baja Frecuencia LF)</strong>, mientras que
+                        los celulares solo tienen antenas NFC de <strong>13.56 MHz (Alta Frecuencia HF)</strong>. Son
+                        frecuencias físicamente incompatibles.
                     </p>
                     <p class="text-[11px] text-slate-500">
-                        <em>Solución:</em> El chip inyectado se lee con el escáner del veterinario. LAZO muestra el número de 15 dígitos en pantalla para que el veterinario lo coteje.
+                        <em>Solución:</em> El chip inyectado se lee con el escáner del veterinario. LAZO muestra el
+                        número de 15 dígitos en pantalla para que el veterinario lo coteje.
                     </p>
                 </div>
 
@@ -941,13 +1397,17 @@
                         <i class="fa-brands fa-apple mr-1.5 text-slate-900"></i> 2. ¿Estás usando un iPhone (iOS)?
                     </h4>
                     <p class="leading-relaxed text-slate-700">
-                        Apple <strong>bloquea la lectura y escritura NFC dentro de navegadores web</strong> (Safari y Chrome en iOS no tienen acceso al hardware NFC).
+                        Apple <strong>bloquea la lectura y escritura NFC dentro de navegadores web</strong> (Safari y
+                        Chrome en iOS no tienen acceso al hardware NFC).
                     </p>
                     <div class="bg-white p-3 rounded-xl border border-orange-100 space-y-1 text-[11px]">
                         <span class="font-bold text-lazo-coral">Cómo funciona en iPhone:</span>
-                        <p>1. Los iPhones leen tags NFC <strong>desde la pantalla de bloqueo o inicio automáticamente</strong>, pero el tag <em>ya debe tener una URL grabada</em>.</p>
-                        <p>2. Si el chip es nuevo de fábrica (en blanco), descargá la app gratuita <strong>NFC Tools</strong> en el App Store.</p>
-                        <p>3. En NFC Tools elegí <em>Escribir -> Agregar registro -> URL</em>, pegá el enlace de tu perro y tocá <em>Escribir</em>. ¡Solo se hace una vez!</p>
+                        <p>1. Los iPhones leen tags NFC <strong>desde la pantalla de bloqueo o inicio
+                                automáticamente</strong>, pero el tag <em>ya debe tener una URL grabada</em>.</p>
+                        <p>2. Si el chip es nuevo de fábrica (en blanco), descargá la app gratuita <strong>NFC
+                                Tools</strong> en el App Store.</p>
+                        <p>3. En NFC Tools elegí <em>Escribir -> Agregar registro -> URL</em>, pegá el enlace de tu
+                            perro y tocá <em>Escribir</em>. ¡Solo se hace una vez!</p>
                     </div>
                 </div>
 
@@ -957,22 +1417,121 @@
                         <i class="fa-brands fa-android mr-1.5 text-emerald-600"></i> 3. ¿Estás en Android?
                     </h4>
                     <p class="leading-relaxed text-slate-700">
-                        En Android, asegurate de que el NFC esté encendido en <strong>Ajustes > Dispositivos conectados > NFC</strong> y usá Google Chrome. La antena suele estar ubicada junto al módulo de las cámaras traseras.
+                        En Android, asegurate de que el NFC esté encendido en <strong>Ajustes > Dispositivos conectados
+                            > NFC</strong> y usá Google Chrome. La antena suele estar ubicada junto al módulo de las
+                        cámaras traseras.
                     </p>
                 </div>
             </div>
 
             <div class="pt-2 text-right">
-                <button onclick="closeNfcTroubleshootModal()" class="px-5 py-2.5 btn-lazo-primary text-white rounded-xl font-bold text-xs transition">
+                <button onclick="closeNfcTroubleshootModal()"
+                        class="px-5 py-2.5 btn-lazo-primary text-white rounded-xl font-bold text-xs transition">
                     Entendido
                 </button>
             </div>
         </div>
     </div>
 
+    <!-- MODAL: ACTIVATION CODE PROMPT (Hexacode Required before Registering Pet or Writing Chip) -->
+    <div id="modal-activation-code"
+         class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div
+             class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-100 relative space-y-5 animate-in fade-in zoom-in-95 duration-150">
+            <!-- Close button -->
+            <button onclick="closeActivationModal()"
+                    class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center text-sm font-bold transition">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <!-- STEP 1: Enter Hex Code -->
+            <div id="activation-step-input" class="space-y-4">
+                <div class="text-center space-y-1">
+                    <div
+                         class="w-14 h-14 mx-auto rounded-2xl bg-rose-50 text-lazo-magenta flex items-center justify-center text-2xl shadow-inner mb-2 border border-rose-100">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    </div>
+                    <div
+                         class="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider badge-lazo mb-1">
+                        <i class="fa-solid fa-shield-cat"></i>
+                        <span>Seguridad LAZO</span>
+                    </div>
+                    <h3 class="text-xl font-black text-slate-800">Activación de Medalla</h3>
+                    <p class="text-xs text-slate-500 max-w-xs mx-auto">
+                        Ingresá el <strong>código hexadecimal</strong> de 6 caracteres que vino dentro del paquete de tu
+                        collar LAZO.
+                    </p>
+                </div>
+
+                <div class="space-y-2">
+                    <input type="text" id="activation-hex-input" maxlength="12" placeholder="EJ: 1AA735"
+                           class="w-full text-center font-mono font-black text-2xl tracking-widest uppercase py-3.5 px-4 rounded-2xl border-2 border-rose-200 focus:border-lazo-coral focus:ring-4 focus:ring-rose-100 transition shadow-inner bg-slate-50 outline-none">
+                    <div id="activation-error-msg"
+                         class="hidden text-center text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl p-2.5">
+                    </div>
+                </div>
+
+                <button type="button" id="activation-submit-btn" onclick="submitActivationCode()"
+                        class="w-full py-3.5 btn-lazo-primary text-white font-bold text-xs rounded-xl shadow-md transition flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-check"></i>
+                    <span>Verificar Código</span>
+                </button>
+            </div>
+
+            <!-- STEP 2: Note that Pet Info Already Exists (Re-write NFC chip or Edit) -->
+            <div id="activation-step-existing" class="hidden space-y-4">
+                <div class="text-center space-y-1">
+                    <div
+                         class="w-14 h-14 mx-auto rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-2xl shadow-inner mb-2">
+                        <i class="fa-solid fa-circle-exclamation"></i>
+                    </div>
+                    <h3 class="text-lg font-black text-slate-800">Esta medalla ya está registrada</h3>
+                    <p class="text-xs text-slate-500">
+                        Los datos de esta mascota ya se encuentran cargados en el sistema:
+                    </p>
+                </div>
+
+                <!-- Existing Pet Preview -->
+                <div
+                     class="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 flex items-center space-x-3 text-left">
+                    <img id="activation-existing-photo" src="icons/icon-512.png"
+                         class="w-12 h-12 rounded-xl object-cover border border-slate-200 bg-white shadow-sm shrink-0">
+                    <div class="overflow-hidden">
+                        <h4 id="activation-existing-name" class="font-bold text-slate-800 text-sm truncate">Mascota</h4>
+                        <p id="activation-existing-tag" class="font-mono text-[11px] text-slate-500">PAW-XXXXXX</p>
+                        <p id="activation-existing-owner" class="text-[11px] text-slate-600 truncate"></p>
+                    </div>
+                </div>
+
+                <p class="text-xs text-slate-600 text-center font-medium">
+                    ¿Deseas volver a grabar el chip NFC con estos datos o modificar su ficha?
+                </p>
+
+                <div class="space-y-2 pt-1">
+                    <button type="button" onclick="handleExistingTagRewrite()"
+                            class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-microchip"></i>
+                        <span>Re-grabar Chip NFC</span>
+                    </button>
+
+                    <button type="button" onclick="handleExistingTagEdit()"
+                            class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                        <span>Modificar Ficha de Mascota</span>
+                    </button>
+
+                    <button type="button" onclick="resetActivationModal()"
+                            class="w-full py-2 text-slate-400 hover:text-slate-600 font-semibold text-xs transition">
+                        Probar con otro código
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- LAZO Application Logic -->
-    <script src="db.js?v=2.6.0"></script>
-    <script src="app.js?v=2.6.0"></script>
+    <script src="db.js?v=2.9.7"></script>
+    <script src="app.js?v=2.9.7"></script>
 </body>
 
 </html>

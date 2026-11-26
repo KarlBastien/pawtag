@@ -26,6 +26,9 @@ $PETS_FILE  = $DATA_DIR . '/pets.json';
 $TAGS_FILE  = $DATA_DIR . '/tags.json';
 $SCANS_FILE = $DATA_DIR . '/scans.json';
 
+// Only authorized administrators can access LOTES and batch creation
+$ADMIN_EMAILS = ['wesbk04@gmail.com'];
+
 // Helpers
 function loadJson($file, $default = []) {
     if (!file_exists($file)) return $default;
@@ -270,6 +273,153 @@ if ($action === 'get_tag_pin') {
         'tagId' => $tagId,
         'status' => $tags[$tagId]['status'] ?? 'unclaimed',
         'activationCode' => $tags[$tagId]['activationCode'] ?? '------'
+    ]);
+}
+
+// 1e. PUBLIC / AUTH: Verify Activation Hexacode
+if ($action === 'verify_code') {
+    $code = strtoupper(trim($input['code'] ?? $_GET['code'] ?? ''));
+    if (!$code) {
+        sendResponse(false, null, 'Ingresá el código de activación (Hexadecimal)', 400);
+    }
+
+    $matchedTag = null;
+    $matchedTagId = null;
+
+    // Search by activationCode
+    foreach ($tags as $tId => $tData) {
+        if (isset($tData['activationCode']) && strtoupper(trim($tData['activationCode'])) === $code) {
+            $matchedTag = $tData;
+            $matchedTagId = $tId;
+            break;
+        }
+    }
+
+    // Fallback search by tagId (e.g. PAW-NSH8MZ)
+    if (!$matchedTag && isset($tags[$code])) {
+        $matchedTag = $tags[$code];
+        $matchedTagId = $code;
+    }
+
+    if (!$matchedTag) {
+        sendResponse(false, null, 'Código de activación incorrecto o no encontrado. Verificá la tarjeta dentro de la cajita del collar.', 404);
+    }
+
+    $status = $matchedTag['status'] ?? 'unclaimed';
+    $user = getAuthUser($users);
+
+    if ($status === 'claimed') {
+        $pet = $pets[$matchedTagId] ?? null;
+        sendResponse(true, [
+            'status' => 'claimed',
+            'tagId' => $matchedTagId,
+            'activationCode' => $matchedTag['activationCode'] ?? $code,
+            'pet' => $pet,
+            'isOwner' => ($user && $pet && isset($pet['ownerId']) && $pet['ownerId'] === $user['id']),
+            'message' => 'Esta medalla ya está registrada con los datos de una mascota.'
+        ]);
+    } else {
+        sendResponse(true, [
+            'status' => 'unclaimed',
+            'tagId' => $matchedTagId,
+            'activationCode' => $matchedTag['activationCode'] ?? $code,
+            'message' => '¡Código de activación válido! Podés registrar tu mascota.'
+        ]);
+    }
+}
+
+// 1f. AUTH: Create / Provision New Tag for Sale or Testing
+if ($action === 'create_tag') {
+    $user = getAuthUser($users);
+    if (!$user) sendResponse(false, null, 'No autenticado', 401);
+
+    $userEmail = strtolower(trim($user['email'] ?? ''));
+    if (!in_array($userEmail, $ADMIN_EMAILS, true)) {
+        sendResponse(false, null, 'Acceso denegado: Solo el administrador general puede crear nuevas medallas.', 403);
+    }
+
+    $customTagId = strtoupper(trim($input['tagId'] ?? ''));
+    if (!$customTagId) {
+        $customTagId = 'PAW-' . strtoupper(substr(bin2hex(random_bytes(3)), 0, 6));
+    }
+    $newPin = strtoupper(substr(bin2hex(random_bytes(3)), 0, 6));
+
+    $tags[$customTagId] = [
+        'tagId' => $customTagId,
+        'status' => 'unclaimed',
+        'activationCode' => $newPin,
+        'createdBy' => $user['id'],
+        'createdAt' => date('c')
+    ];
+    saveJson($TAGS_FILE, $tags);
+
+    sendResponse(true, [
+        'tagId' => $customTagId,
+        'status' => 'unclaimed',
+        'activationCode' => $newPin,
+        'message' => 'Nueva medalla creada y lista para venta.'
+    ]);
+}
+
+// 1g. ADMIN: Get All Tags with Owner Email, Pet Name and Status (Restricted to Superadmin)
+if ($action === 'admin_get_all_tags') {
+    $user = getAuthUser($users);
+    if (!$user) sendResponse(false, null, 'No autenticado', 401);
+
+    $userEmail = strtolower(trim($user['email'] ?? ''));
+    if (!in_array($userEmail, $ADMIN_EMAILS, true)) {
+        sendResponse(false, null, 'Acceso denegado: Esta sección es exclusiva para el administrador general de LAZO (wesbk04@gmail.com).', 403);
+    }
+
+    // Build owner lookup map: id -> user info
+    $ownersById = [];
+    foreach ($users as $u) {
+        if (isset($u['id'])) {
+            $ownersById[$u['id']] = [
+                'id' => $u['id'],
+                'email' => $u['email'] ?? '',
+                'name' => $u['name'] ?? ''
+            ];
+        }
+    }
+
+    $tagList = [];
+    foreach ($tags as $tId => $tData) {
+        $pet = $pets[$tId] ?? null;
+        $ownerId = $tData['ownerId'] ?? ($pet['ownerId'] ?? null);
+        $owner = ($ownerId && isset($ownersById[$ownerId])) ? $ownersById[$ownerId] : null;
+
+        $tagList[] = [
+            'tagId' => $tId,
+            'status' => $tData['status'] ?? 'unclaimed',
+            'activationCode' => $tData['activationCode'] ?? '------',
+            'createdAt' => $tData['createdAt'] ?? null,
+            'claimedAt' => $tData['claimedAt'] ?? null,
+            'pet' => $pet ? [
+                'name' => $pet['name'] ?? '',
+                'breed' => $pet['breed'] ?? '',
+                'photo' => $pet['photo'] ?? '',
+                'phone' => $pet['phone'] ?? '',
+                'isLost' => !empty($pet['isLost'])
+            ] : null,
+            'owner' => $owner ? [
+                'email' => $owner['email'],
+                'name' => $owner['name']
+            ] : null,
+            'url' => 'https://lazo.krealo.online/?tag=' . urlencode($tId)
+        ];
+    }
+
+    // Natural sort: LAZO-0001, LAZO-0002...
+    usort($tagList, function($a, $b) {
+        return strnatcasecmp($a['tagId'], $b['tagId']);
+    });
+
+    sendResponse(true, [
+        'total' => count($tagList),
+        'unclaimed' => count(array_filter($tagList, fn($t) => $t['status'] === 'unclaimed')),
+        'claimed' => count(array_filter($tagList, fn($t) => $t['status'] === 'claimed')),
+        'tags' => $tagList
     ]);
 }
 

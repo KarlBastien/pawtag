@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="100%" height="100%" fill="none">
+    <defs>
+        <linearGradient id="lazoGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FF5E2B" />
+            <stop offset="50%" stop-color="#FA3E5C" />
+            <stop offset="100%" stop-color="#DE1B76" />
+        </linearGradient>
+    </defs>
+
+    <!-- Outer Circular Dashed Frame -->
+    <circle cx="100" cy="100" r="92" stroke="url(#lazoGrad1)" stroke-width="4.5" stroke-dasharray="9 6" stroke-linecap="round" fill="#ffffff" />
+
+    <!-- Keyring Ring -->
+    <circle cx="100" cy="62" r="14" stroke="url(#lazoGrad1)" stroke-width="3.5" />
+    <circle cx="100" cy="62" r="9.5" stroke="url(#lazoGrad1)" stroke-width="1.8" opacity="0.6" />
+
+    <!-- Connecting Clip / Link -->
+    <path d="M96 74 C96 78 104 78 104 74" stroke="url(#lazoGrad1)" stroke-width="3" stroke-linecap="round" />
+
+    <!-- Teardrop LAZO Medallion -->
+    <path d="M100 80 
+             C104 88, 126 116, 126 134 
+             A26 26 0 0 1 74 134 
+             C74 116, 96 88, 100 80 Z" 
+          stroke="url(#lazoGrad1)" stroke-width="3.8" stroke-linejoin="round" fill="none" />
+</svg>

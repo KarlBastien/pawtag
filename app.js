@@ -13,15 +13,41 @@ let activeAdminPet = null;    // The pet currently selected in owner dashboard
 let ownerPetsList = [];       // List of all pets owned by logged-in user
 
 // Preloader Manager
-function dismissPreloader() {
+let preloaderHideTimer = null;
+
+function showPreloader(message = "Cargando...") {
+    if (preloaderHideTimer) {
+        clearTimeout(preloaderHideTimer);
+        preloaderHideTimer = null;
+    }
     const preloader = document.getElementById('app-preloader');
-    if (!preloader || preloader.classList.contains('preloader-hidden')) return;
-    preloader.classList.add('preloader-hidden');
-    setTimeout(() => {
-        if (preloader && preloader.parentNode) {
-            preloader.parentNode.removeChild(preloader);
-        }
-    }, 450);
+    if (!preloader) return;
+    const msgEl = document.getElementById('preloader-message') || preloader.querySelector('.preloader-tagline');
+    if (msgEl) msgEl.textContent = message;
+    preloader.classList.remove('preloader-hidden');
+}
+
+function dismissPreloader(delay = 0) {
+    if (preloaderHideTimer) clearTimeout(preloaderHideTimer);
+    if (delay > 0) {
+        preloaderHideTimer = setTimeout(() => {
+            const preloader = document.getElementById('app-preloader');
+            if (preloader) preloader.classList.add('preloader-hidden');
+        }, delay);
+    } else {
+        const preloader = document.getElementById('app-preloader');
+        if (preloader) preloader.classList.add('preloader-hidden');
+    }
+}
+
+function handleLogoClick(e) {
+    if (window.pawDB && window.pawDB.currentUser) {
+        if (e) e.preventDefault();
+        showPreloader("Cargando...");
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+        switchAdminTab('dashboard');
+        setTimeout(() => dismissPreloader(), 250);
+    }
 }
 
 // Safety timeout: Ensure preloader always dismisses even on slow or offline connections
@@ -62,6 +88,15 @@ async function routeApp() {
     }
 
     if (tagId) {
+        // If owner is already logged in, preload their pets in the background so tabs work immediately
+        if (window.pawDB.currentUser) {
+            window.pawDB.getPetsByOwner().then(pets => {
+                if (Array.isArray(pets) && pets.length > 0) {
+                    ownerPetsList = pets;
+                    activeAdminPet = pets.find(p => p.tagId === tagId) || pets[0];
+                }
+            }).catch(() => {});
+        }
         // Mode 1: Public Finder View for this specific dog
         await loadFinderViewForTag(tagId);
     } else if (window.pawDB.currentUser) {
@@ -378,6 +413,9 @@ async function submitTagClaim() {
         btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-2"></i> Activando collar...`;
     }
 
+    showPreloader("Procesando...");
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+
     try {
         const petPayload = {
             name: petName,
@@ -391,6 +429,7 @@ async function submitTagClaim() {
         };
 
         const claimedPet = await window.pawDB.claimTag(currentClaimTagId, pin, petPayload);
+        dismissPreloader();
         triggerToast("🎉 ¡Collar activado exitosamente!", "success");
 
         // Redirect to live public card
@@ -398,6 +437,7 @@ async function submitTagClaim() {
             window.location.href = `./?tag=${encodeURIComponent(currentClaimTagId)}`;
         }, 800);
     } catch (claimErr) {
+        dismissPreloader();
         if (btn) {
             btn.disabled = false;
             btn.innerHTML = `<i class="fa-solid fa-shield-cat text-lg mr-2"></i> Activar Collar y Proteger a mi Mascota`;
@@ -438,7 +478,7 @@ async function loadOwnerDashboard() {
     }
 
     renderPetSelector();
-    await renderActivePetDashboard();
+    await switchAdminTab('dashboard');
 }
 
 function renderPetSelector() {
@@ -457,9 +497,13 @@ function renderPetSelector() {
 }
 
 async function onPetSelectChange(event) {
+    showPreloader("Cargando...");
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     const selectedTag = event.target.value;
     activeAdminPet = ownerPetsList.find(p => p.tagId === selectedTag);
     await renderActivePetDashboard();
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    setTimeout(dismissPreloader, 250);
 }
 
 async function renderActivePetDashboard() {
@@ -513,32 +557,199 @@ function getPetPublicUrl(tagId) {
 
 async function toggleActivePetLostMode() {
     if (!activeAdminPet) return;
-    const newStatus = !activeAdminPet.isLost;
-    await window.pawDB.setLostMode(activeAdminPet.tagId, newStatus);
-    activeAdminPet.isLost = newStatus;
+    showPreloader("Procesando...");
+    try {
+        const newStatus = !activeAdminPet.isLost;
+        await window.pawDB.setLostMode(activeAdminPet.tagId, newStatus);
+        activeAdminPet.isLost = newStatus;
 
-    // Update in ownerPetsList
-    const idx = ownerPetsList.findIndex(p => p.tagId === activeAdminPet.tagId);
-    if (idx !== -1) ownerPetsList[idx].isLost = newStatus;
+        // Update in ownerPetsList
+        const idx = ownerPetsList.findIndex(p => p.tagId === activeAdminPet.tagId);
+        if (idx !== -1) ownerPetsList[idx].isLost = newStatus;
 
-    renderPetSelector();
-    renderActivePetDashboard();
+        renderPetSelector();
+        await renderActivePetDashboard();
+        dismissPreloader();
 
-    if (newStatus) {
-        triggerToast(`🚨 ¡Modo Extraviado Activado para ${activeAdminPet.name}!`, "error");
-    } else {
-        triggerToast(`🎉 ¡${activeAdminPet.name} marcada como a salvo!`, "success");
+        if (newStatus) {
+            triggerToast(`🚨 ¡Modo Extraviado Activado para ${activeAdminPet.name}!`, "error");
+        } else {
+            triggerToast(`🎉 ¡${activeAdminPet.name} marcada como a salvo!`, "success");
+        }
+    } catch (err) {
+        dismissPreloader();
+        triggerToast("Error: " + err.message, "error");
     }
 }
 
-function openAddNewPetModal() {
+let currentVerifiedTag = null;
+
+function openActivationModal() {
+    if (!window.pawDB.currentUser) {
+        openAuthModal();
+        triggerToast("Iniciá sesión o creá tu cuenta para activar tu medalla", "info");
+        return;
+    }
+    const modal = document.getElementById('modal-activation-code');
+    if (!modal) return;
+    
+    resetActivationModal();
+    modal.classList.remove('hidden');
+    const input = document.getElementById('activation-hex-input');
+    if (input) {
+        input.value = '';
+        setTimeout(() => input.focus(), 100);
+    }
+}
+
+function closeActivationModal() {
+    const modal = document.getElementById('modal-activation-code');
+    if (modal) modal.classList.add('hidden');
+}
+
+function resetActivationModal() {
+    const stepInput = document.getElementById('activation-step-input');
+    const stepExisting = document.getElementById('activation-step-existing');
+    const errorMsg = document.getElementById('activation-error-msg');
+    const input = document.getElementById('activation-hex-input');
+
+    if (stepInput) stepInput.classList.remove('hidden');
+    if (stepExisting) stepExisting.classList.add('hidden');
+    if (errorMsg) {
+        errorMsg.classList.add('hidden');
+        errorMsg.textContent = '';
+    }
+    if (input) {
+        input.value = '';
+        setTimeout(() => input.focus(), 100);
+    }
+    currentVerifiedTag = null;
+}
+
+async function submitActivationCode() {
+    const input = document.getElementById('activation-hex-input');
+    const errorMsg = document.getElementById('activation-error-msg');
+    const submitBtn = document.getElementById('activation-submit-btn');
+
+    if (!input) return;
+    const code = input.value.trim().toUpperCase();
+    if (!code) {
+        if (errorMsg) {
+            errorMsg.textContent = "Por favor ingresá el código hexadecimal de 6 caracteres.";
+            errorMsg.classList.remove('hidden');
+        }
+        input.focus();
+        return;
+    }
+
+    if (errorMsg) errorMsg.classList.add('hidden');
+    showPreloader("Procesando...");
+    const originalBtnText = submitBtn ? submitBtn.innerHTML : '';
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> <span>Verificando...</span>`;
+    }
+
+    try {
+        const res = await window.pawDB.verifyActivationCode(code);
+        currentVerifiedTag = res;
+        dismissPreloader();
+
+        if (res.status === 'claimed') {
+            // Already registered! Note that pet info exists & offer re-write or edit
+            const stepInput = document.getElementById('activation-step-input');
+            const stepExisting = document.getElementById('activation-step-existing');
+            if (stepInput) stepInput.classList.add('hidden');
+            if (stepExisting) stepExisting.classList.remove('hidden');
+
+            const pet = res.pet || {};
+            const photoEl = document.getElementById('activation-existing-photo');
+            const nameEl = document.getElementById('activation-existing-name');
+            const tagEl = document.getElementById('activation-existing-tag');
+            const ownerEl = document.getElementById('activation-existing-owner');
+
+            if (photoEl) photoEl.src = pet.photo || 'icons/icon-512.png';
+            if (nameEl) nameEl.textContent = pet.name || 'Mascota Registrada';
+            if (tagEl) tagEl.textContent = `${res.tagId} (PIN: ${res.activationCode || code})`;
+            if (ownerEl) ownerEl.textContent = pet.ownerName ? `Dueño: ${pet.ownerName}` : (pet.ownerEmail ? `Dueño: ${pet.ownerEmail}` : '');
+        } else {
+            // Unclaimed / Virgin tag!
+            closeActivationModal();
+            triggerToast("🎉 ¡Código verificado! Completá los datos de tu mascota.", "success");
+            openAddNewPetFormWithTag(res.tagId, res.activationCode || code);
+        }
+    } catch (err) {
+        dismissPreloader();
+        if (errorMsg) {
+            errorMsg.textContent = err.message || "Código incorrecto o no encontrado.";
+            errorMsg.classList.remove('hidden');
+        }
+    } finally {
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalBtnText;
+        }
+    }
+}
+
+async function handleExistingTagRewrite() {
+    if (!currentVerifiedTag) return;
+    const pet = currentVerifiedTag.pet;
+    const tagId = currentVerifiedTag.tagId;
+
+    closeActivationModal();
+    showPreloader("Cargando...");
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+
+    if (pet) {
+        activeAdminPet = pet;
+    } else {
+        activeAdminPet = { tagId: tagId, name: 'Mi Mascota' };
+    }
+
+    await switchAdminTab('nfc');
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    dismissPreloader();
+    triggerToast(`Medalla lista para re-grabar: ${activeAdminPet.name}`, "info");
+
+    setTimeout(() => {
+        writeActivePetToNfc();
+    }, 400);
+}
+
+async function handleExistingTagEdit() {
+    if (!currentVerifiedTag) return;
+    const pet = currentVerifiedTag.pet;
+
+    closeActivationModal();
+    showPreloader("Cargando...");
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+
+    if (pet) {
+        activeAdminPet = pet;
+        await switchAdminTab('profile');
+        populateEditForm(pet);
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+        dismissPreloader();
+        triggerToast("Datos cargados. Podés editarlos y guardar.", "info");
+    } else {
+        dismissPreloader();
+        openAddNewPetFormWithTag(currentVerifiedTag.tagId, currentVerifiedTag.activationCode);
+    }
+}
+
+function openAddNewPetFormWithTag(tagId, activationCode) {
     activeAdminPet = null;
     const emptyBox = document.getElementById('owner-empty-state');
     const contentBox = document.getElementById('owner-pet-content');
     if (emptyBox) emptyBox.classList.add('hidden');
     if (contentBox) contentBox.classList.remove('hidden');
 
-    document.getElementById('form-pet-tag').value = "LAZO-" + Math.random().toString(36).substring(2, 8).toUpperCase();
+    const tagField = document.getElementById('form-pet-tag');
+    if (tagField) {
+        tagField.value = tagId;
+        tagField.readOnly = true;
+    }
     document.getElementById('form-pet-name').value = "";
     document.getElementById('form-pet-breed').value = "";
     document.getElementById('form-pet-age').value = "";
@@ -560,11 +771,19 @@ function openAddNewPetModal() {
 
     switchAdminTab('profile');
     document.getElementById('form-pet-name').focus();
-    triggerToast("Completá los datos de tu perro", "success");
+    triggerToast(`Medalla ${tagId} vinculada. Completá los datos`, "success");
+}
+
+function openAddNewPetModal() {
+    openActivationModal();
 }
 
 function populateEditForm(pet) {
-    document.getElementById('form-pet-tag').value = pet.tagId;
+    const tagField = document.getElementById('form-pet-tag');
+    if (tagField) {
+        tagField.value = pet.tagId;
+        tagField.readOnly = true;
+    }
     document.getElementById('form-pet-name').value = pet.name || "";
     document.getElementById('form-pet-breed').value = pet.breed || "";
     document.getElementById('form-pet-age').value = pet.age || "";
@@ -588,7 +807,12 @@ function populateEditForm(pet) {
 async function savePetProfile(event) {
     event.preventDefault();
 
+    showPreloader("Procesando...");
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+
     const tagId = document.getElementById('form-pet-tag').value.trim().toUpperCase();
+    const isNewPetRegistration = !activeAdminPet || (activeAdminPet.tagId !== tagId);
+
     const petData = {
         tagId,
         name: document.getElementById('form-pet-name').value.trim(),
@@ -614,9 +838,20 @@ async function savePetProfile(event) {
         ownerPetsList = await window.pawDB.getPetsByOwner();
         renderPetSelector();
         await renderActivePetDashboard();
-        switchAdminTab('dashboard');
-        triggerToast("¡Mascota guardada con éxito!", "success");
+        dismissPreloader();
+
+        if (isNewPetRegistration) {
+            triggerToast(`🎉 ¡${saved.name} guardado! Ahora apoyá tu medalla para grabarla`, "success");
+            await switchAdminTab('nfc', true);
+            setTimeout(() => {
+                writeActivePetToNfc();
+            }, 500);
+        } else {
+            await switchAdminTab('dashboard', true);
+            triggerToast("¡Mascota guardada con éxito!", "success");
+        }
     } catch (err) {
+        dismissPreloader();
         triggerToast("Error al guardar: " + err.message, "error");
     }
 }
@@ -629,11 +864,14 @@ async function deleteActivePet() {
         return;
     }
 
+    showPreloader("Procesando...");
     try {
         await window.pawDB.deletePet(tagId);
+        dismissPreloader();
         triggerToast(`Ficha de ${petName} eliminada correctamente`, "success");
         await loadOwnerDashboard();
     } catch (err) {
+        dismissPreloader();
         triggerToast("Error al eliminar: " + err.message, "error");
     }
 }
@@ -685,8 +923,10 @@ async function handleReformatActiveTag() {
 
     if (!confirmReset) return;
 
+    showPreloader("Procesando...");
     try {
         const res = await window.pawDB.resetTag(tagId);
+        dismissPreloader();
         triggerToast("🎉 Medalla reformateada con éxito", "success");
 
         alert(
@@ -698,7 +938,29 @@ async function handleReformatActiveTag() {
         // Redirect directly to test the new activation claim screen
         window.location.href = `./?tag=${encodeURIComponent(tagId)}`;
     } catch (err) {
+        dismissPreloader();
         triggerToast("Error: " + err.message, "error");
+    }
+}
+
+async function handleCreateVirginTag() {
+    showPreloader("Procesando...");
+    try {
+        const res = await window.pawDB.createVirginTag();
+        dismissPreloader();
+        triggerToast(`🎉 ¡Nueva medalla creada! Tag: ${res.tagId} | PIN: ${res.activationCode}`, "success");
+        alert(
+            `¡Nueva Medalla en Blanco Creada!\n\n` +
+            `Tag ID: ${res.tagId}\n` +
+            `Código Hexadecimal (PIN): ${res.activationCode}\n\n` +
+            `Anotá o imprimí este código para colocarlo dentro del paquete o tarjeta de la medalla.`
+        );
+        if (activeAdminPet) {
+            renderNfcTools(activeAdminPet);
+        }
+    } catch (err) {
+        dismissPreloader();
+        triggerToast("Error al crear medalla: " + err.message, "error");
     }
 }
 
@@ -737,9 +999,21 @@ function cancelNfcWrite() {
 }
 
 async function writeActivePetToNfc() {
-    if (!activeAdminPet) return;
+    let currentPet = activeAdminPet;
+    if (!currentPet && ownerPetsList && ownerPetsList.length > 0) {
+        currentPet = ownerPetsList[0];
+        activeAdminPet = currentPet;
+    }
+    if (!currentPet && currentScannedPet) {
+        currentPet = currentScannedPet;
+    }
+    if (!currentPet) {
+        triggerToast("Seleccioná o registrá una mascota primero", "info");
+        return;
+    }
+
     const statusBox = document.getElementById('nfc-writer-status');
-    const targetUrl = getPetPublicUrl(activeAdminPet.tagId);
+    const targetUrl = getPetPublicUrl(currentPet.tagId);
 
     if (!('NDEFReader' in window)) {
         statusBox.classList.remove('hidden');
@@ -782,7 +1056,7 @@ async function writeActivePetToNfc() {
                             Los chips recién comprados vienen con memoria virgen sin formato NDEF. Los navegadores web no tienen permisos del sistema operativo para formatear chips vírgenes desde cero.
                         </p>
                         <p class="text-[11px] font-semibold text-slate-700">
-                            <strong>Solución rápida (5 seg):</strong> Abrí la app gratuita <strong>NFC Tools</strong> en tu Android ➔ <em>Escribir ➔ Agregar registro ➔ URL</em> ➔ pegá el enlace de Kiwi y apoyá el chip. ¡Queda listo para siempre!
+                            <strong>Solución rápida (5 seg):</strong> Abrí la app gratuita <strong>NFC Tools</strong> en tu Android ➔ <em>Escribir ➔ Agregar registro ➔ URL</em> ➔ pegá el enlace de ${currentPet.name} y apoyá el chip. ¡Queda listo para siempre!
                         </p>
                     </div>
                 `;
@@ -796,6 +1070,7 @@ async function writeActivePetToNfc() {
                 <div>
                     <p class="font-bold text-sm">Esperando medalla NFC...</p>
                     <p class="text-slate-600 mt-1">Apoyá la medalla firmemente contra la parte trasera de tu teléfono (junto a las cámaras o en el centro).</p>
+                    <p class="text-[11px] text-slate-500 font-mono mt-0.5">${currentPet.name} (${currentPet.tagId})</p>
                 </div>
                 <div id="nfc-waiting-tip"></div>
                 <div>
@@ -817,10 +1092,16 @@ async function writeActivePetToNfc() {
         }
 
         statusBox.innerHTML = `
-            <div class="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-900 text-xs text-center space-y-1">
+            <div class="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-900 text-xs text-center space-y-2.5">
                 <i class="fa-solid fa-circle-check text-3xl text-emerald-600"></i>
                 <p class="font-bold text-sm">¡Chip grabado exitosamente!</p>
-                <p class="text-slate-600">Cualquier celular que toque este collar abrirá de inmediato la ficha de ${activeAdminPet.name}.</p>
+                <p class="text-slate-600">Cualquier celular que toque este collar abrirá de inmediato la ficha de <strong>${currentPet.name}</strong> (${currentPet.tagId}).</p>
+                <div class="pt-1.5 flex justify-center">
+                    <button onclick="writeActivePetToNfc()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs shadow-sm transition flex items-center justify-center space-x-1.5">
+                        <i class="fa-solid fa-microchip"></i>
+                        <span>Grabar Otra Medalla con estos mismos datos</span>
+                    </button>
+                </div>
             </div>
         `;
         triggerToast("🎉 ¡Tag grabado con éxito!", "success");
@@ -922,13 +1203,21 @@ function searchTagFromPortal() {
 // -------------------------------------------------------------
 function syncHeaderAuthUI() {
     const authBtn = document.getElementById('header-auth-btn');
-    if (!authBtn) return;
-    if (window.pawDB && window.pawDB.currentUser) {
-        authBtn.classList.add('hidden');
-    } else {
-        authBtn.classList.remove('hidden');
-        const text = document.getElementById('header-auth-btn-text');
-        if (text) text.textContent = "Ingresar";
+    if (authBtn) {
+        if (window.pawDB && window.pawDB.currentUser) {
+            authBtn.classList.add('hidden');
+        } else {
+            authBtn.classList.remove('hidden');
+            const text = document.getElementById('header-auth-btn-text');
+            if (text) text.textContent = "Ingresar";
+        }
+    }
+
+    // Admin link visibility: strictly only for superadmin (wesbk04@gmail.com)
+    const adminLink = document.getElementById('admin-panel-link');
+    if (adminLink) {
+        const isAdmin = window.pawDB && window.pawDB.currentUser && window.pawDB.currentUser.email && window.pawDB.currentUser.email.toLowerCase() === 'wesbk04@gmail.com';
+        adminLink.classList.toggle('hidden', !isAdmin);
     }
 }
 
@@ -988,6 +1277,16 @@ function initAuthListeners() {
             if (photoUrl.value) preview.src = photoUrl.value;
         });
     }
+
+    const hexInput = document.getElementById('activation-hex-input');
+    if (hexInput) {
+        hexInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                submitActivationCode();
+            }
+        });
+    }
 }
 
 function openAuthModal() {
@@ -1022,6 +1321,8 @@ async function handleAuthSubmit(event) {
 
     const origText = submitBtn.textContent;
     submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> Procesando...`;
+    showPreloader("Procesando...");
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
 
     try {
         if (mode === 'signup') {
@@ -1034,7 +1335,9 @@ async function handleAuthSubmit(event) {
         closeAuthModal();
         window.history.replaceState(null, '', window.location.pathname);
         await loadOwnerDashboard();
+        dismissPreloader();
     } catch (err) {
+        dismissPreloader();
         triggerToast(err.message, "error");
     } finally {
         submitBtn.textContent = origText;
@@ -1051,27 +1354,57 @@ async function handleSignOut() {
 }
 
 // Bottom Nav Handler: Route or explain feature
-function handleBottomNavClick(tab) {
-    if (tab === 'dashboard') {
-        if (window.pawDB.currentUser) {
-            switchAdminTab('dashboard');
-        } else {
+async function handleBottomNavClick(tab) {
+    showPreloader("Cargando...");
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+
+    if (!window.pawDB.currentUser) {
+        dismissPreloader();
+        if (tab === 'dashboard') {
             showView('view-portal');
+        } else {
+            openFeatureInfoModal(tab);
         }
         return;
     }
 
-    if (!window.pawDB.currentUser) {
-        openFeatureInfoModal(tab);
+    // Client is logged in! Switch to admin view
+    showView('view-admin');
+
+    // Ensure owner's pets are loaded into memory
+    if (!ownerPetsList || ownerPetsList.length === 0) {
+        try {
+            ownerPetsList = await window.pawDB.getPetsByOwner();
+        } catch (e) {
+            ownerPetsList = [];
+        }
+    }
+
+    // If owner genuinely has 0 pets registered:
+    if (!ownerPetsList || ownerPetsList.length === 0) {
+        dismissPreloader();
+        if (tab === 'profile') {
+            openAddNewPetModal();
+        } else {
+            triggerToast("Primero registrá los datos de tu mascota", "info");
+            openAddNewPetModal();
+        }
         return;
     }
 
-    if (tab === 'profile' && (!ownerPetsList || ownerPetsList.length === 0)) {
-        openAddNewPetModal();
-        return;
+    // Owner has at least 1 registered pet!
+    if (!activeAdminPet || !ownerPetsList.find(p => p.tagId === activeAdminPet.tagId)) {
+        if (currentScannedPet && ownerPetsList.find(p => p.tagId === currentScannedPet.tagId)) {
+            activeAdminPet = ownerPetsList.find(p => p.tagId === currentScannedPet.tagId);
+        } else {
+            activeAdminPet = ownerPetsList[0];
+        }
     }
 
-    switchAdminTab(tab);
+    renderPetSelector();
+    await switchAdminTab(tab);
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    setTimeout(dismissPreloader, 250);
 }
 
 function openFeatureInfoModal(tab) {
@@ -1120,11 +1453,33 @@ function showView(viewId) {
         const el = document.getElementById(id);
         if (el) el.classList.toggle('hidden', id !== viewId);
     });
+
+    // Hide bottom navigation in activation (view-claim) and finder (view-finder)
+    // so it doesn't distract or leak previous pet tabs
+    const bottomNav = document.getElementById('bottom-nav');
+    if (bottomNav) {
+        const shouldShowNav = (viewId === 'view-admin' || viewId === 'view-portal');
+        bottomNav.classList.toggle('hidden', !shouldShowNav);
+    }
 }
 
-function switchAdminTab(tabId) {
+async function switchAdminTab(tabId, withPreloader = false) {
+    if (withPreloader) {
+        showPreloader("Cargando...");
+    }
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    showView('view-admin');
+
     const emptyBox = document.getElementById('owner-empty-state');
     const contentBox = document.getElementById('owner-pet-content');
+
+    if ((!ownerPetsList || ownerPetsList.length === 0) && window.pawDB.currentUser) {
+        try {
+            ownerPetsList = await window.pawDB.getPetsByOwner();
+        } catch (e) {
+            ownerPetsList = [];
+        }
+    }
 
     if (!ownerPetsList || ownerPetsList.length === 0) {
         if (tabId === 'profile') {
@@ -1134,6 +1489,7 @@ function switchAdminTab(tabId) {
             if (tabId === 'nfc' || tabId === 'qr') {
                 triggerToast("Primero registrá los datos de tu mascota", "info");
                 openAddNewPetModal();
+                if (withPreloader) dismissPreloader();
                 return;
             }
             if (emptyBox) emptyBox.classList.remove('hidden');
@@ -1145,23 +1501,55 @@ function switchAdminTab(tabId) {
                     navBtn.classList.toggle('text-slate-400', t !== 'dashboard');
                 }
             });
+            if (withPreloader) dismissPreloader();
             return;
         }
     } else {
         if (emptyBox) emptyBox.classList.add('hidden');
         if (contentBox) contentBox.classList.remove('hidden');
+
+        if (!activeAdminPet || !ownerPetsList.find(p => p.tagId === activeAdminPet.tagId)) {
+            activeAdminPet = ownerPetsList[0];
+        }
+
+        // CRITICAL: Populate tab content when navigating to Ficha, NFC, QR or Dashboard
+        if (tabId === 'profile' && activeAdminPet) {
+            populateEditForm(activeAdminPet);
+        } else if (tabId === 'nfc' && activeAdminPet) {
+            await renderNfcTools(activeAdminPet);
+        } else if (tabId === 'qr' && activeAdminPet) {
+            renderQrCode(activeAdminPet);
+        } else if (tabId === 'dashboard' && activeAdminPet) {
+            await renderActivePetDashboard();
+        }
     }
 
     ['dashboard', 'profile', 'nfc', 'qr'].forEach(t => {
         const tabEl = document.getElementById(`tab-${t}`);
-        if (tabEl) tabEl.classList.toggle('hidden', t !== tabId);
+        if (tabEl) {
+            if (t === tabId) {
+                tabEl.classList.remove('hidden');
+            } else {
+                tabEl.classList.add('hidden');
+            }
+        }
         const navBtn = document.getElementById(`nav-btn-${t}`);
         if (navBtn) {
-            navBtn.classList.toggle('text-lazo-coral', t === tabId);
-            navBtn.classList.toggle('text-slate-400', t !== tabId);
+            const isCurrent = (t === tabId);
+            navBtn.classList.toggle('active-nav-btn', isCurrent);
+            navBtn.classList.toggle('text-lazo-coral', isCurrent);
+            navBtn.classList.toggle('text-slate-400', !isCurrent);
+            const span = navBtn.querySelector('span');
+            if (span) {
+                span.classList.toggle('font-bold', isCurrent);
+                span.classList.toggle('font-medium', !isCurrent);
+            }
         }
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    if (withPreloader) {
+        setTimeout(dismissPreloader, 250);
+    }
 }
 
 function updateHeaderBadge(mode, tagId) {
@@ -1206,6 +1594,216 @@ function triggerToast(message, type = 'success') {
 function hideToast() {
     const toast = document.getElementById('toast');
     if (toast) toast.classList.add('hidden');
+}
+
+// -------------------------------------------------------------
+// 7. BATCH & TAGS MANAGEMENT (Owner / Production Admin)
+// -------------------------------------------------------------
+let adminTagsData = [];
+
+async function loadAdminTags(forceRefresh = false) {
+    if (!adminTagsData.length || forceRefresh) {
+        try {
+            const res = await window.pawDB.adminGetAllTags();
+            if (res && res.success && res.data) {
+                adminTagsData = res.data.tags || [];
+                // Update KPI stats
+                const totalEl = document.getElementById('stat-total-tags');
+                const unclaimedEl = document.getElementById('stat-unclaimed-tags');
+                const claimedEl = document.getElementById('stat-claimed-tags');
+
+                if (totalEl) totalEl.textContent = res.data.total ?? adminTagsData.length;
+                if (unclaimedEl) unclaimedEl.textContent = res.data.unclaimedCount ?? 0;
+                if (claimedEl) claimedEl.textContent = res.data.claimedCount ?? 0;
+            }
+        } catch (err) {
+            console.error("Error loading admin tags:", err);
+            triggerToast("Error al cargar lista de medallas", "error");
+        }
+    }
+    filterAdminTags();
+}
+
+function filterAdminTags() {
+    const searchInput = document.getElementById('tags-search-input');
+    const filterSelect = document.getElementById('tags-filter-status');
+
+    const q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+    const statusFilter = filterSelect ? filterSelect.value : 'all';
+
+    const filtered = adminTagsData.filter(item => {
+        // Status filter
+        if (statusFilter !== 'all' && item.status !== statusFilter) return false;
+
+        // Query filter
+        if (!q) return true;
+        const tagId = (item.tagId || '').toLowerCase();
+        const pin = (item.activationCode || '').toLowerCase();
+        const ownerEmail = (item.owner && item.owner.email ? item.owner.email : '').toLowerCase();
+        const ownerName = (item.owner && item.owner.name ? item.owner.name : '').toLowerCase();
+        const petName = (item.pet && item.pet.name ? item.pet.name : '').toLowerCase();
+        const petBreed = (item.pet && item.pet.breed ? item.pet.breed : '').toLowerCase();
+
+        return tagId.includes(q) || pin.includes(q) || ownerEmail.includes(q) || ownerName.includes(q) || petName.includes(q) || petBreed.includes(q);
+    });
+
+    renderAdminTags(filtered);
+}
+
+function renderAdminTags(list) {
+    const tbody = document.getElementById('tags-table-body');
+    const cards = document.getElementById('tags-cards-container');
+    const emptyState = document.getElementById('tags-empty-state');
+
+    if (!tbody || !cards) return;
+
+    if (!list || list.length === 0) {
+        tbody.innerHTML = '';
+        cards.innerHTML = '';
+        if (emptyState) emptyState.classList.remove('hidden');
+        return;
+    }
+
+    if (emptyState) emptyState.classList.add('hidden');
+
+    // Desktop Table Rows
+    tbody.innerHTML = list.map(tag => {
+        const isClaimed = tag.status === 'claimed';
+        const statusBadge = isClaimed
+            ? `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800"><i class="fa-solid fa-circle-check mr-1.5 text-[10px]"></i> Activado</span>`
+            : `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800"><i class="fa-solid fa-box mr-1.5 text-[10px]"></i> En Caja</span>`;
+
+        const ownerInfo = isClaimed && tag.owner
+            ? `<div class="truncate max-w-[200px]"><p class="font-bold text-slate-800 truncate">${escapeHtml(tag.owner.name || 'Cliente')}</p><p class="text-[11px] text-slate-500 font-mono truncate">${escapeHtml(tag.owner.email)}</p></div>`
+            : `<span class="text-slate-400 italic">Sin activar</span>`;
+
+        const petInfo = isClaimed && tag.pet
+            ? `<div class="flex items-center space-x-2"><div class="w-6 h-6 rounded-lg bg-orange-100 text-lazo-coral flex items-center justify-center text-xs font-bold shrink-0"><i class="fa-solid fa-paw text-[10px]"></i></div><div><span class="font-bold text-slate-800">${escapeHtml(tag.pet.name)}</span><span class="text-[10px] text-slate-400 block">${escapeHtml(tag.pet.breed || '')}</span></div></div>`
+            : `<span class="text-slate-400 italic">—</span>`;
+
+        return `
+            <tr class="hover:bg-slate-50/80 transition">
+                <td class="px-5 py-3 whitespace-nowrap">
+                    <a href="./?tag=${encodeURIComponent(tag.tagId)}" target="_blank" class="font-mono font-bold text-lazo-coral hover:underline inline-flex items-center space-x-1">
+                        <span>${escapeHtml(tag.tagId)}</span>
+                        <i class="fa-solid fa-arrow-up-right-from-square text-[9px] opacity-70"></i>
+                    </a>
+                </td>
+                <td class="px-5 py-3 whitespace-nowrap">
+                    <button onclick="copyPinToClipboard('${tag.activationCode}')" title="Copiar PIN" class="group inline-flex items-center space-x-1.5 px-2.5 py-1 bg-slate-100 hover:bg-orange-100 rounded-lg text-slate-700 hover:text-lazo-coral font-mono font-bold transition">
+                        <span>${escapeHtml(tag.activationCode)}</span>
+                        <i class="fa-regular fa-copy text-[10px] text-slate-400 group-hover:text-lazo-coral"></i>
+                    </button>
+                </td>
+                <td class="px-5 py-3 whitespace-nowrap">
+                    ${statusBadge}
+                </td>
+                <td class="px-5 py-3">
+                    ${ownerInfo}
+                </td>
+                <td class="px-5 py-3">
+                    ${petInfo}
+                </td>
+                <td class="px-5 py-3 text-right whitespace-nowrap">
+                    ${isClaimed ? `
+                        <a href="./?tag=${encodeURIComponent(tag.tagId)}" target="_blank" class="px-2.5 py-1 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg text-slate-600 hover:text-lazo-coral text-[11px] font-bold transition inline-flex items-center space-x-1">
+                            <i class="fa-solid fa-eye text-[10px]"></i>
+                            <span>Ver Ficha</span>
+                        </a>
+                    ` : `
+                        <a href="./?tag=${encodeURIComponent(tag.tagId)}" target="_blank" title="Abrir pantalla de activación de collar nuevo" class="px-2.5 py-1 bg-amber-50 border border-amber-200 hover:bg-amber-100 rounded-lg text-amber-800 text-[11px] font-bold transition inline-flex items-center space-x-1">
+                            <i class="fa-solid fa-wand-magic-sparkles text-[10px] text-amber-600"></i>
+                            <span>Probar Activación</span>
+                        </a>
+                    `}
+                </td>
+            </tr>
+        `;
+    }).join('');
+
+    // Mobile Cards View
+    cards.innerHTML = list.map(tag => {
+        const isClaimed = tag.status === 'claimed';
+        return `
+            <div class="p-3.5 space-y-2 bg-white rounded-2xl border border-slate-100 mb-2 shadow-xs">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <a href="./?tag=${encodeURIComponent(tag.tagId)}" target="_blank" class="font-mono font-black text-lazo-coral text-sm">
+                            ${escapeHtml(tag.tagId)}
+                        </a>
+                        <button onclick="copyPinToClipboard('${tag.activationCode}')" class="px-2 py-0.5 bg-slate-100 hover:bg-orange-100 rounded-md font-mono text-xs font-bold text-slate-700 hover:text-lazo-coral flex items-center space-x-1">
+                            <span>PIN: ${escapeHtml(tag.activationCode)}</span>
+                            <i class="fa-regular fa-copy text-[9px] text-slate-400"></i>
+                        </button>
+                    </div>
+                    ${isClaimed
+                        ? `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Activado</span>`
+                        : `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">En Caja</span>`
+                    }
+                </div>
+                ${isClaimed ? `
+                    <div class="text-xs bg-slate-50 p-2.5 rounded-xl space-y-1">
+                        <p class="font-bold text-slate-800"><i class="fa-solid fa-paw text-lazo-coral mr-1 text-[11px]"></i> Mascota: ${escapeHtml(tag.pet?.name || '—')} <span class="text-slate-400 font-normal">(${escapeHtml(tag.pet?.breed || '')})</span></p>
+                        <p class="text-slate-600 truncate"><i class="fa-regular fa-envelope text-slate-400 mr-1 text-[11px]"></i> ${escapeHtml(tag.owner?.email || '—')}</p>
+                    </div>
+                ` : `
+                    <p class="text-[11px] text-slate-400 italic">Medalla lista para empaque físico y venta.</p>
+                `}
+            </div>
+        `;
+    }).join('');
+}
+
+function copyPinToClipboard(pin) {
+    if (!pin) return;
+    navigator.clipboard.writeText(pin).then(() => {
+        triggerToast(`PIN copiado: ${pin}`, "success");
+    }).catch(() => {
+        triggerToast(`PIN: ${pin}`, "info");
+    });
+}
+
+function copyTagsPinsList() {
+    if (!adminTagsData.length) {
+        triggerToast("No hay medallas cargadas", "error");
+        return;
+    }
+    const lines = adminTagsData.map((t, idx) => `${idx + 1}. ${t.tagId} -> PIN: ${t.activationCode} (${t.status === 'claimed' ? 'Activado: ' + (t.owner?.email || '') : 'Disponible en caja'})`);
+    const text = "LISTADO DE MEDALLAS Y PINS LAZO\n" + lines.join("\n");
+    navigator.clipboard.writeText(text).then(() => {
+        triggerToast("¡Listado completo copiado al portapapeles!", "success");
+    }).catch(() => {
+        triggerToast("Error al copiar al portapapeles", "error");
+    });
+}
+
+function exportTagsCsv() {
+    if (!adminTagsData.length) {
+        triggerToast("No hay medallas para exportar", "error");
+        return;
+    }
+    const headers = ["Numero", "Tag_ID", "PIN_Activacion", "URL_NFC_QR", "Estado", "Cliente_Email", "Cliente_Nombre", "Mascota_Nombre", "Fecha_Activacion"];
+    const rows = adminTagsData.map((t, idx) => [
+        idx + 1,
+        `"${t.tagId}"`,
+        `"${t.activationCode}"`,
+        `"${t.url || ('https://lazo.krealo.online/?tag=' + t.tagId)}"`,
+        `"${t.status}"`,
+        `"${(t.owner && t.owner.email) || ''}"`,
+        `"${(t.owner && t.owner.name) || ''}"`,
+        `"${(t.pet && t.pet.name) || ''}"`,
+        `"${t.claimedAt || ''}"`
+    ]);
+
+    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `lazo_medallas_lote_50_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    triggerToast("Descargando archivo CSV...", "success");
 }
 
 function escapeHtml(str) {
